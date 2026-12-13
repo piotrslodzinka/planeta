@@ -1,0 +1,1044 @@
+{
+ "tiles": 8,
+ "px_per_m": 200,
+ "cam_tilt_deg": 20.0,
+ "tile_ground_m": 19.1552,
+ "ground_layer": true,
+ "height_map": true,
+ "height_range": [
+  -0.3,
+  3.5
+ ],
+ "structures": [
+  {
+   "type": "pipes",
+   "x": 225,
+   "y": 2250,
+   "h": 76
+  },
+  {
+   "type": "stack",
+   "x": 450,
+   "y": 2700,
+   "h": 143
+  },
+  {
+   "type": "stack",
+   "x": 750,
+   "y": 2775,
+   "h": 143
+  },
+  {
+   "type": "stack",
+   "x": 192,
+   "y": 4650,
+   "h": 203
+  },
+  {
+   "type": "stack",
+   "x": 150,
+   "y": 5625,
+   "h": 213
+  },
+  {
+   "type": "pipes",
+   "x": 150,
+   "y": 5775,
+   "h": 61
+  },
+  {
+   "type": "pipes",
+   "x": 300,
+   "y": 6000,
+   "h": 75
+  },
+  {
+   "type": "dish",
+   "x": 150,
+   "y": 6450,
+   "h": 144
+  },
+  {
+   "type": "pipes",
+   "x": 225,
+   "y": 6975,
+   "h": 77
+  },
+  {
+   "type": "stack",
+   "x": 187,
+   "y": 10050,
+   "h": 160
+  },
+  {
+   "type": "dish",
+   "x": 750,
+   "y": 11100,
+   "h": 144
+  },
+  {
+   "type": "pipes",
+   "x": 225,
+   "y": 12225,
+   "h": 67
+  },
+  {
+   "type": "dish",
+   "x": 225,
+   "y": 12525,
+   "h": 102
+  },
+  {
+   "type": "stack",
+   "x": 191,
+   "y": 12900,
+   "h": 215
+  },
+  {
+   "type": "dish",
+   "x": 525,
+   "y": 13350,
+   "h": 144
+  },
+  {
+   "type": "pipes",
+   "x": 450,
+   "y": 15000,
+   "h": 52
+  },
+  {
+   "type": "pipes",
+   "x": 450,
+   "y": 15225,
+   "h": 69
+  },
+  {
+   "type": "dish",
+   "x": 150,
+   "y": 15675,
+   "h": 102
+  }
+ ],
+ "module_m": 1.5,
+ "panels": 203,
+ "merged_road_panels": 22,
+ "holes_cells": 26,
+ "roads": 13,
+ "joints": 56,
+ "end_plates": 12,
+ "ships": [
+  {
+   "x": 675,
+   "y": 1275,
+   "size": 0.5,
+   "ang": 264
+  },
+  {
+   "x": 825,
+   "y": 1275,
+   "size": 0.5,
+   "ang": 357
+  },
+  {
+   "x": 675,
+   "y": 1425,
+   "size": 0.5,
+   "ang": 350
+  },
+  {
+   "x": 825,
+   "y": 1425,
+   "size": 0.5,
+   "ang": 84
+  },
+  {
+   "x": 525,
+   "y": 3225,
+   "size": 0.5,
+   "ang": 185
+  },
+  {
+   "x": 525,
+   "y": 3375,
+   "size": 0.5,
+   "ang": 188
+  },
+  {
+   "x": 675,
+   "y": 3375,
+   "size": 0.5,
+   "ang": 90
+  },
+  {
+   "x": 450,
+   "y": 6300,
+   "size": 1.0,
+   "ang": 89
+  },
+  {
+   "x": 375,
+   "y": 7275,
+   "size": 0.5,
+   "ang": 100
+  },
+  {
+   "x": 375,
+   "y": 7425,
+   "size": 0.5,
+   "ang": 354
+  }
+ ],
+ "vehicles": [
+  {
+   "type": "apc",
+   "x": 390,
+   "y": 1343,
+   "ang": 90
+  },
+  {
+   "type": "truck",
+   "x": 240,
+   "y": 2847,
+   "ang": 90
+  },
+  {
+   "type": "apc",
+   "x": 60,
+   "y": 3158,
+   "ang": 270
+  },
+  {
+   "type": "apc",
+   "x": 540,
+   "y": 4942,
+   "ang": 90
+  },
+  {
+   "type": "apc",
+   "x": 510,
+   "y": 5707,
+   "ang": 270
+  },
+  {
+   "type": "truck",
+   "x": 810,
+   "y": 9154,
+   "ang": 270
+  },
+  {
+   "type": "jeep",
+   "x": 510,
+   "y": 10515,
+   "ang": 270
+  },
+  {
+   "type": "truck",
+   "x": 540,
+   "y": 11096,
+   "ang": 90
+  },
+  {
+   "type": "truck",
+   "x": 510,
+   "y": 11854,
+   "ang": 270
+  },
+  {
+   "type": "truck",
+   "x": 690,
+   "y": 13797,
+   "ang": 90
+  },
+  {
+   "type": "jeep",
+   "x": 660,
+   "y": 14115,
+   "ang": 270
+  },
+  {
+   "type": "jeep",
+   "x": 690,
+   "y": 14686,
+   "ang": 90
+  },
+  {
+   "type": "jeep",
+   "x": 660,
+   "y": 14864,
+   "ang": 270
+  },
+  {
+   "type": "jeep",
+   "x": 464,
+   "y": 13740,
+   "ang": 180
+  }
+ ],
+ "yards": [
+  {
+   "type": "tanks",
+   "fill": 0.7,
+   "containers": 11,
+   "x": 225,
+   "y": 6750
+  },
+  {
+   "type": "containers",
+   "fill": 0.85,
+   "containers": 13,
+   "x": 525,
+   "y": 8250
+  },
+  {
+   "type": "mix",
+   "fill": 0.58,
+   "containers": 9,
+   "x": 375,
+   "y": 8850
+  },
+  {
+   "type": "containers",
+   "fill": 0.77,
+   "containers": 20,
+   "x": 225,
+   "y": 9300
+  }
+ ],
+ "fuel_yards": [
+  {
+   "type": "tanks",
+   "objects": 4,
+   "x": 600,
+   "y": 12600
+  },
+  {
+   "type": "trucks",
+   "objects": 5,
+   "x": 150,
+   "y": 13500
+  },
+  {
+   "type": "trucks",
+   "objects": 5,
+   "x": 300,
+   "y": 15450
+  }
+ ],
+ "fuel_objects": [
+  {
+   "type": "tank",
+   "x": 606,
+   "y": 12536,
+   "r": 36,
+   "h": 68,
+   "yard": 0
+  },
+  {
+   "type": "tank",
+   "x": 606,
+   "y": 12664,
+   "r": 36,
+   "h": 86,
+   "yard": 0
+  },
+  {
+   "type": "tank",
+   "x": 516,
+   "y": 12536,
+   "r": 36,
+   "h": 73,
+   "yard": 0
+  },
+  {
+   "type": "tank",
+   "x": 516,
+   "y": 12664,
+   "r": 36,
+   "h": 80,
+   "yard": 0
+  },
+  {
+   "type": "truck",
+   "x": 242,
+   "y": 13495,
+   "ori": "y",
+   "yard": 1
+  },
+  {
+   "type": "truck",
+   "x": 196,
+   "y": 13495,
+   "ori": "y",
+   "yard": 1
+  },
+  {
+   "type": "truck",
+   "x": 150,
+   "y": 13495,
+   "ori": "y",
+   "yard": 1
+  },
+  {
+   "type": "truck",
+   "x": 104,
+   "y": 13495,
+   "ori": "y",
+   "yard": 1
+  },
+  {
+   "type": "truck",
+   "x": 58,
+   "y": 13495,
+   "ori": "y",
+   "yard": 1
+  },
+  {
+   "type": "truck",
+   "x": 295,
+   "y": 15358,
+   "ori": "x",
+   "yard": 2
+  },
+  {
+   "type": "truck",
+   "x": 295,
+   "y": 15404,
+   "ori": "x",
+   "yard": 2
+  },
+  {
+   "type": "truck",
+   "x": 295,
+   "y": 15450,
+   "ori": "x",
+   "yard": 2
+  },
+  {
+   "type": "truck",
+   "x": 295,
+   "y": 15496,
+   "ori": "x",
+   "yard": 2
+  },
+  {
+   "type": "truck",
+   "x": 295,
+   "y": 15542,
+   "ori": "x",
+   "yard": 2
+  }
+ ],
+ "containers": [
+  {
+   "type": "TANK",
+   "x": 73,
+   "y": 6641,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 164,
+   "y": 6641,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 76,
+   "y": 6829,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 76,
+   "y": 6829,
+   "level": 1,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 76,
+   "y": 6829,
+   "level": 2,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 178,
+   "y": 6829,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 280,
+   "y": 6829,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 369,
+   "y": 6829,
+   "level": 0,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 369,
+   "y": 6829,
+   "level": 1,
+   "ori": "x",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 41,
+   "y": 6709,
+   "level": 0,
+   "ori": "y",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 41,
+   "y": 6709,
+   "level": 1,
+   "ori": "y",
+   "yard": 0,
+   "color": "tank"
+  },
+  {
+   "type": "CRATE",
+   "x": 486,
+   "y": 8141,
+   "level": 0,
+   "ori": "x",
+   "yard": 1,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 486,
+   "y": 8141,
+   "level": 1,
+   "ori": "x",
+   "yard": 1,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 486,
+   "y": 8141,
+   "level": 2,
+   "ori": "x",
+   "yard": 1,
+   "color": "crate"
+  },
+  {
+   "type": "C20",
+   "x": 560,
+   "y": 8141,
+   "level": 0,
+   "ori": "x",
+   "yard": 1,
+   "color": "#6a6c70"
+  },
+  {
+   "type": "C10",
+   "x": 359,
+   "y": 8329,
+   "level": 0,
+   "ori": "x",
+   "yard": 1,
+   "color": "#2c4866"
+  },
+  {
+   "type": "C10",
+   "x": 341,
+   "y": 8199,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#9a4a22"
+  },
+  {
+   "type": "C10",
+   "x": 341,
+   "y": 8256,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#9a4a22"
+  },
+  {
+   "type": "C10",
+   "x": 709,
+   "y": 8194,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C10",
+   "x": 381,
+   "y": 8192,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C10",
+   "x": 381,
+   "y": 8192,
+   "level": 1,
+   "ori": "y",
+   "yard": 1,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C10",
+   "x": 381,
+   "y": 8238,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#6a6c70"
+  },
+  {
+   "type": "C10",
+   "x": 381,
+   "y": 8238,
+   "level": 1,
+   "ori": "y",
+   "yard": 1,
+   "color": "#6a6c70"
+  },
+  {
+   "type": "C20",
+   "x": 669,
+   "y": 8212,
+   "level": 0,
+   "ori": "y",
+   "yard": 1,
+   "color": "#4f5a2e"
+  },
+  {
+   "type": "C20",
+   "x": 312,
+   "y": 8741,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "#4f5a2e"
+  },
+  {
+   "type": "CRATE",
+   "x": 465,
+   "y": 8741,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "crate"
+  },
+  {
+   "type": "C20",
+   "x": 529,
+   "y": 8741,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "#4f5a2e"
+  },
+  {
+   "type": "C20",
+   "x": 220,
+   "y": 8929,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "#2c4866"
+  },
+  {
+   "type": "C20",
+   "x": 220,
+   "y": 8929,
+   "level": 1,
+   "ori": "x",
+   "yard": 2,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C20",
+   "x": 324,
+   "y": 8929,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "TANK",
+   "x": 413,
+   "y": 8929,
+   "level": 0,
+   "ori": "x",
+   "yard": 2,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 191,
+   "y": 8807,
+   "level": 0,
+   "ori": "y",
+   "yard": 2,
+   "color": "tank"
+  },
+  {
+   "type": "TANK",
+   "x": 191,
+   "y": 8807,
+   "level": 1,
+   "ori": "y",
+   "yard": 2,
+   "color": "tank"
+  },
+  {
+   "type": "CRATE",
+   "x": 47,
+   "y": 9191,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 47,
+   "y": 9191,
+   "level": 1,
+   "ori": "x",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "C20",
+   "x": 110,
+   "y": 9191,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "#4f5a2e"
+  },
+  {
+   "type": "C20",
+   "x": 67,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "#4f5a2e"
+  },
+  {
+   "type": "CRATE",
+   "x": 178,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "C10",
+   "x": 220,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C10",
+   "x": 220,
+   "y": 9379,
+   "level": 1,
+   "ori": "x",
+   "yard": 3,
+   "color": "#9a4a22"
+  },
+  {
+   "type": "C20",
+   "x": 288,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "#6a6c70"
+  },
+  {
+   "type": "CRATE",
+   "x": 351,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "C10",
+   "x": 405,
+   "y": 9379,
+   "level": 0,
+   "ori": "x",
+   "yard": 3,
+   "color": "#9c7a2a"
+  },
+  {
+   "type": "C20",
+   "x": 41,
+   "y": 9264,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "#9a4a22"
+  },
+  {
+   "type": "C20",
+   "x": 41,
+   "y": 9264,
+   "level": 1,
+   "ori": "y",
+   "yard": 3,
+   "color": "#9a4a22"
+  },
+  {
+   "type": "CRATE",
+   "x": 41,
+   "y": 9327,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 409,
+   "y": 9338,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 409,
+   "y": 9338,
+   "level": 1,
+   "ori": "y",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "CRATE",
+   "x": 81,
+   "y": 9235,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "crate"
+  },
+  {
+   "type": "C20",
+   "x": 81,
+   "y": 9298,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "#6a6c70"
+  },
+  {
+   "type": "C20",
+   "x": 81,
+   "y": 9298,
+   "level": 1,
+   "ori": "y",
+   "yard": 3,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C20",
+   "x": 81,
+   "y": 9298,
+   "level": 2,
+   "ori": "y",
+   "yard": 3,
+   "color": "#6e1e1c"
+  },
+  {
+   "type": "C10",
+   "x": 369,
+   "y": 9325,
+   "level": 0,
+   "ori": "y",
+   "yard": 3,
+   "color": "#6e1e1c"
+  }
+ ],
+ "lamps": 4,
+ "road_marks": {
+  "hatch": 13,
+  "arrow": 8,
+  "speed": 8
+ },
+ "facilities": [
+  {
+   "kind": "landing",
+   "section": 1,
+   "quad": true,
+   "x": 750,
+   "y": 1350
+  },
+  {
+   "kind": "landing",
+   "section": 1,
+   "quad": true,
+   "x": 600,
+   "y": 3300
+  },
+  {
+   "kind": "landing",
+   "section": 1,
+   "quad": false,
+   "x": 150,
+   "y": 750
+  },
+  {
+   "kind": "landing",
+   "section": 2,
+   "quad": true,
+   "x": 300,
+   "y": 7350
+  },
+  {
+   "kind": "storage",
+   "section": 2,
+   "quad": false,
+   "x": 225,
+   "y": 6750
+  },
+  {
+   "kind": "landing",
+   "section": 2,
+   "quad": false,
+   "x": 450,
+   "y": 6300
+  },
+  {
+   "kind": "storage",
+   "section": 3,
+   "quad": false,
+   "x": 225,
+   "y": 9300
+  },
+  {
+   "kind": "storage",
+   "section": 3,
+   "quad": false,
+   "x": 375,
+   "y": 8850
+  },
+  {
+   "kind": "storage",
+   "section": 3,
+   "quad": false,
+   "x": 525,
+   "y": 8250
+  },
+  {
+   "kind": "fuel",
+   "section": 4,
+   "quad": false,
+   "x": 600,
+   "y": 12600
+  },
+  {
+   "kind": "fuel",
+   "section": 4,
+   "quad": false,
+   "x": 300,
+   "y": 15450
+  },
+  {
+   "kind": "fuel",
+   "section": 4,
+   "quad": false,
+   "x": 150,
+   "y": 13500
+  }
+ ],
+ "sections": [
+  {
+   "section": 1,
+   "nick": "Aga",
+   "area": "LANDING AREA",
+   "y": 0,
+   "size_m": [
+    0.9,
+    0.62
+   ]
+  },
+  {
+   "section": 2,
+   "nick": "MJisGOAT",
+   "area": "TRANSPORT",
+   "y": 3900,
+   "size_m": [
+    0.9,
+    0.53
+   ]
+  },
+  {
+   "section": 3,
+   "nick": "Kajtoni11",
+   "area": "STORAGE",
+   "y": 7650,
+   "size_m": [
+    0.9,
+    0.61
+   ]
+  },
+  {
+   "section": 4,
+   "nick": "Adam Krówka",
+   "area": "FUEL",
+   "y": 11400,
+   "size_m": [
+    0.9,
+    0.59
+   ]
+  }
+ ]
+}

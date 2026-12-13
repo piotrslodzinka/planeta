@@ -1,0 +1,7 @@
+# Pełne rendery z Blendera (ok. 7 MB każdy) – tylko na dysku
+blender/render/przedpole/przedpole_0?.png
+blender/render/przedpole/przedpole_01B.png
+blender/render/przedpole/przedpole_grunt.png
+*.blend1
+Thumbs.db
+desktop.ini

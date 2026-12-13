@@ -1,0 +1,31 @@
+# PLANETA – decyzje i pytania
+
+Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PYTANIA.md`, wpisy 357–368 (streszczenie poniżej, wpis 1).
+
+## Otwarte pytania (kolejność do ustalenia z użytkownikiem)
+
+1. Próba w Godot 4 – jaka wersja Godota jest zainstalowana? Po próbie: przejście na Godota czy zostajemy przy HTML.
+2. Niszczenie obiektów na ziemi – rekomendacja: zwykłe strzały, na początek nakładka (wybuch + wrak). Kapsuły z kontenerów: zestaw z GALAXY czy własny?
+3. Miększe cienie w renderze (`SUN_ANGLE` 8–12).
+4. Cokół komina – jaśniejszy beton albo usunąć.
+5. Ostateczna nazwa gry.
+6. Kolejne strefy planety.
+
+## Decyzje
+
+2. **Przeniesienie do folderu i repozytorium PLANETA (2026-12-14):**
+    - Gra (`index.html` v0.1.0 + `sm/`) skopiowana z podglądu roboczego „PLANETA – podgląd roboczy” (pliki zgodne co do bajtu); `music/`, `music.mp3`, `apple-touch-icon.png` z `GALAXY/prototyp` (identyczne z podglądem).
+    - Skrypty Blendera `planeta_przedpole_v13–v15.py` skopiowane do `blender/`, rendery do `blender/render/przedpole/`. W GALAXY nic nie skasowano – stare kopie użytkownik usuwa ręcznie.
+    - Pełne rendery PNG (`przedpole_01–09.png`, `przedpole_01B.png`, `przedpole_grunt.png`, ok. 7 MB każdy) są tylko na dysku – wyłączone z repozytorium (`.gitignore`), żeby każdy nowy render nie powiększał historii o ~70 MB. W repozytorium są `przedpole_info.json` i mapy wysokości.
+    - Repozytorium: `github.com/piotrslodzinka/planeta`, gałąź `main`.
+
+1. **Wydzielenie PLANETY z GALAXY (2026-12-13) – streszczenie wcześniejszych decyzji:**
+    - Decyzja użytkownika: kampania „Planeta (BETA)” z GALAXY (stan v0.111.3) staje się osobną grą, nazwa robocza PLANETA; wersje od v0.1.0. Tryb w GALAXY nie jest już aktualizowany.
+    - Koncepcja: zamiast statku-matki – powierzchnia nieznanej, militarnie uprzemysłowionej planety. Strefy: 1 Przedpole, 2 Kopalnie i rafinerie, 3 Elektrownie, 4 Bazy lotnicze, 5 Pas fortyfikacji, 6 Cytadela.
+    - Przedpole: 4 sekcje × 37,8 m gruntu = 4 × 54 s; eskadry wg scenariusza (wzorce E1–E9, T1–T3); nic na ziemi nie strzela (decyzja użytkownika); pojazdów nie zwiększać i nie dodawać (decyzja użytkownika).
+    - Render (skrypt `planeta_przedpole_v15.py`): CYCLES, 64 próbki + odszumianie (decyzja użytkownika); 200 px/m, kafle 1800 × 3600 px (w grze 900 × 1800 jednostek, 1 m = 100 jednostek); kamera ortograficzna pochylona 20° (`CAM_TILT`), kafel = 19,16 m gruntu, strefa = 8 kafli.
+    - Słońce `SUN_DIR` (0,6; −0,5; −1,63) – ok. 0,48 m cienia na 1 m wysokości (wyżej niż pierwotnie, dla grywalności – decyzja użytkownika); `SUN_ANGLE` 4.
+    - Zawartość kafli: grafitowe płyty (moduł 1,5 m), bordowy grunt w prześwitach, kręte drogi z połączeniami „na zakładkę”, łączniki w szachownicę, lądowiska, place kontenerów (STORAGE), składy paliwa (FUEL), pojazdy, podniesione/obniżone płyty, kominy, estakady, maszty, anteny, brud; napisy SECTION #NN + nick testera + nazwa obszaru; numery płyt S#NN.P#NNN.
+    - Gra: przewijanie 70·cos 20° jednostek/s; grunt 0,93 × prędkości płyt (co drugi kafel odbity), przyciemniony; cień płyt na gruncie; dym/mgła 1,55 × prędkości.
+    - Cień statków: lot 3,5 m nad gruntem (`PP_ALT`); przesunięcie = (3,5 − h) × (36,9; 63,0) jednostek (`PP_SUN`); liczony punkt po punkcie z map wysokości `sm/pph01–08.png` (216 × 432, jasność = wysokość −0,3…3,5 m). Mapy działają tylko ze strony WWW, nie z pliku lokalnego.
+    - Nicki testerów: Marcus Aurelius, Kajtoni11, Aga, Leo, Katy Shape, MJisGOAT, Jerry Germaniec, Adam Krówka, Climat. Nick nigdy nie występuje sam.
