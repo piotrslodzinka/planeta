@@ -4,7 +4,7 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Otwarte pytania (kolejność do ustalenia z użytkownikiem)
 
-1. Próba w Godot 4 – jaka wersja Godota jest zainstalowana? Po próbie: przejście na Godota czy zostajemy przy HTML.
+1. Próba w Godot 4 gotowa (`godot/`) – po obejrzeniu na telefonie: przejście na Godota czy zostajemy przy HTML?
 2. Niszczenie obiektów na ziemi – rekomendacja: zwykłe strzały, na początek nakładka (wybuch + wrak). Kapsuły z kontenerów: zestaw z GALAXY czy własny?
 3. Miększe cienie w renderze (`SUN_ANGLE` 8–12).
 4. Cokół komina – jaśniejszy beton albo usunąć.
@@ -13,6 +13,11 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Decyzje
 
+3. **Próba w silniku Godot 4 (2026-12-14):**
+    - Godota nie było na komputerze; za zgodą użytkownika pobrany przenośny Godot 4.8 (oficjalne wydanie z GitHuba) do `godot_bin/` – poza repozytorium (`.gitignore`).
+    - Projekt próbny w `godot/` (osobno, wersja HTML bez zmian): Przedpole z kafli + grunt z paralaksą + cień płyt + dym, statek gracza, eskadry T1–T3 na zmianę, cień statków w shaderze z map wysokości (te same liczby co HTML: `PP_ALT` 3,5 m, `PP_SUN` (36,9; 63,0), zakres map −0,3…3,5 m). Opis i instrukcja APK: `godot/PROBA_GODOT.md`.
+    - Założenia: renderer „Compatibility” (najszersza zgodność z telefonami), ekran 900 jednostek szerokości, wysokość dopasowana do telefonu; Przedpole zapętlone; bez menu, pauzy i dźwięku. Kafle skopiowane do `godot/assets`.
+    - Test na komputerze: 60 FPS, wszystko działa (zrzut `godot/zrzut_proby.png`).
 2. **Przeniesienie do folderu i repozytorium PLANETA (2026-12-14):**
     - Gra (`index.html` v0.1.0 + `sm/`) skopiowana z podglądu roboczego „PLANETA – podgląd roboczy” (pliki zgodne co do bajtu); `music/`, `music.mp3`, `apple-touch-icon.png` z `GALAXY/prototyp` (identyczne z podglądem).
     - Skrypty Blendera `planeta_przedpole_v13–v15.py` skopiowane do `blender/`, rendery do `blender/render/przedpole/`. W GALAXY nic nie skasowano – stare kopie użytkownik usuwa ręcznie.

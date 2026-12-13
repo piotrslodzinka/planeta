@@ -5,3 +5,8 @@ blender/render/przedpole/przedpole_grunt.png
 *.blend1
 Thumbs.db
 desktop.ini
+
+# Godot – program i pliki robocze
+godot_bin/
+godot/.godot/
+godot/build/
