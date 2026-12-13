@@ -58,8 +58,6 @@ var L_plates: Node2D
 var obj_sh: ColorRect
 var L_haze: Node2D
 var L_act: Node2D
-var mask_vp: SubViewport
-var mask_node: Node2D
 var hud: Label
 
 var H := 1600.0
@@ -116,17 +114,8 @@ func _ready() -> void:
 	L_haze = _layer(_draw_haze)
 	L_haze.modulate = Color(1, 1, 1, HAZE_A)
 	L_act = _layer(_draw_actors)
-	mask_vp = SubViewport.new()
-	mask_vp.transparent_bg = true
-	mask_vp.disable_3d = true
-	mask_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	mask_vp.size = Vector2i(450, 800)
-	mask_node = Node2D.new()
-	mask_node.scale = Vector2(0.5, 0.5)
-	mask_node.draw.connect(_draw_mask)
-	mask_vp.add_child(mask_node)
-	add_child(mask_vp)
-	om.set_shader_parameter("mask", mask_vp.get_texture())
+	om.set_shader_parameter("ftex", f1_tex)
+	om.set_shader_parameter("f_size", F_SIZE)
 	_build_haze()
 	var cl := CanvasLayer.new()
 	add_child(cl)
@@ -190,9 +179,6 @@ func _resize() -> void:
 	H = get_viewport_rect().size.y
 	obj_sh.position = Vector2.ZERO
 	obj_sh.size = Vector2(W, H)
-	var ms := Vector2i(450, int(ceil(H / 2.0)))
-	if mask_vp.size != ms:
-		mask_vp.size = ms
 	var m: ShaderMaterial = obj_sh.material
 	m.set_shader_parameter("view_h", H)
 	m.set_shader_parameter("total_h", TOTAL_H)
@@ -253,8 +239,8 @@ func _process(dt: float) -> void:
 		f[2] += dt
 		f[0].y -= 40 * dt
 	floats = floats.filter(func(f): return f[2] < 1.6)
-	(obj_sh.material as ShaderMaterial).set_shader_parameter("scroll", scroll)
-	for n in [L_ground, L_plsh, L_plates, L_haze, L_act, mask_node]:
+	_update_shadow_params()
+	for n in [L_ground, L_plsh, L_plates, L_haze, L_act]:
 		n.queue_redraw()
 	hud.text = "WYNIK %d    STATKI %d    FPS %d" % [score, lives, Engine.get_frames_per_second()]
 	_test_shots()
@@ -528,18 +514,20 @@ func _ship_pts(at: Vector2, w: float, h: float) -> PackedVector2Array:
 	return PackedVector2Array([at + Vector2(0, -h / 2), at + Vector2(w / 2, h / 2), at + Vector2(0, h / 2), at + Vector2(-w / 2, h / 2)])
 
 
-# maska: sylwetki cieni bez przesunięcia; shader przesuwa je wg wysokości terenu
-func _draw_mask() -> void:
-	var fs := Rect2(-F_SIZE / 2, -F_SIZE / 2, F_SIZE, F_SIZE)
+# cień statków: pozycje do shadera (sylwetki liczy obj_shadow.gdshader, przesunięcie wg wysokości terenu)
+func _update_shadow_params() -> void:
+	var m: ShaderMaterial = obj_sh.material
+	var arr := PackedVector4Array()
 	for f in fl:
-		if f.out or f.t < 0:
+		if f.out or f.t < 0 or arr.size() >= 12:
 			continue
-		_fighter_xf(mask_node, f)
-		mask_node.draw_texture_rect(f1_tex, fs, false, Color(0, 0, 0, 0.5))
-	mask_node.draw_set_transform(Vector2.ZERO)
-	if alive:
-		var k := 0.9
-		mask_node.draw_colored_polygon(PackedVector2Array([ship + Vector2(0, -46 * k), ship + Vector2(38 * k, 30 * k), ship + Vector2(0, 16 * k), ship + Vector2(-38 * k, 30 * k)]), Color(0, 0, 0, 0.35))
+		var rc := cos(f.roll)
+		arr.append(Vector4(f.pos.x, f.pos.y, f.head - PI / 2, max(0.08, abs(rc)) * (1.0 if rc >= 0 else -1.0)))
+	m.set_shader_parameter("n_obj", arr.size())
+	arr.resize(12)
+	m.set_shader_parameter("obj", arr)
+	m.set_shader_parameter("ship", Vector3(ship.x, ship.y, 1.0 if alive else 0.0))
+	m.set_shader_parameter("scroll", scroll)
 
 
 func _draw_actors(n: Node2D) -> void:

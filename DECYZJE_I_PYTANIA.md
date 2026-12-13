@@ -18,6 +18,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
     - Projekt próbny w `godot/` (osobno, wersja HTML bez zmian): Przedpole z kafli + grunt z paralaksą + cień płyt + dym, statek gracza, eskadry T1–T3 na zmianę, cień statków w shaderze z map wysokości (te same liczby co HTML: `PP_ALT` 3,5 m, `PP_SUN` (36,9; 63,0), zakres map −0,3…3,5 m). Opis i instrukcja APK: `godot/PROBA_GODOT.md`.
     - Założenia: renderer „Compatibility” (najszersza zgodność z telefonami), ekran 900 jednostek szerokości, wysokość dopasowana do telefonu; Przedpole zapętlone; bez menu, pauzy i dźwięku. Kafle skopiowane do `godot/assets`.
     - Test na komputerze: 60 FPS, wszystko działa (zrzut `godot/zrzut_proby.png`).
+    - APK (decyzja użytkownika: test na telefonie): `godot/build/planeta_proba.apk`, klucz debug, tylko ARM 64-bit. Pierwsza wersja cienia (maska w osobnym buforze) nie działała na Androidzie – zamiana na sylwetki liczone wprost w shaderze (do 12 myśliwców + statek). Test na emulatorze: 60 FPS, cienie działają.
+    - `godot/build/` (APK) poza repozytorium – za duży, odtwarzalny z projektu.
 2. **Przeniesienie do folderu i repozytorium PLANETA (2026-12-14):**
     - Gra (`index.html` v0.1.0 + `sm/`) skopiowana z podglądu roboczego „PLANETA – podgląd roboczy” (pliki zgodne co do bajtu); `music/`, `music.mp3`, `apple-touch-icon.png` z `GALAXY/prototyp` (identyczne z podglądem).
     - Skrypty Blendera `planeta_przedpole_v13–v15.py` skopiowane do `blender/`, rendery do `blender/render/przedpole/`. W GALAXY nic nie skasowano – stare kopie użytkownik usuwa ręcznie.
