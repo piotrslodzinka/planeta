@@ -6,10 +6,19 @@ extends "res://main.gd"
 # v0.2: pole gry dopasowane do kadru – od dołu ekranu do paska wyniku (wcześniej tylko dolna połowa).
 # v0.4: zamiast płaskich kafli scena 3D z Blendera (skrypt v16, assets/przedpole/przedpole.glb): światło wypalone
 #       w teksturach, obiekty do zniszczenia (DS_…) osobno; gdy sceny brak – płaskie kafle jak w v0.3.
+# v0.6 (próba, osobna aplikacja „PLANETA światło”, cecha eksportu „swiatlo” albo --live): światło na żywo jak w Blenderze –
+#       scena z Blendera v18 bez wypalonego światła (assets/przedpole_live: kolor, ORM, nierówności); słońce w tym samym
+#       kierunku, niebo city.exr jako światło otoczenia i odbicia, tonowanie AgX jak w Blenderze. v0.5 zostaje bez zmian.
 
 const VERSION_P := "próba perspektywy v0.5 – połysk i nierówności"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
+const SCENE_LIVE := "res://assets/przedpole_live/przedpole.glb"   # v0.6: scena bez wypalonego światła
+const VERSION_LIVE := "próba światła na żywo v0.6"
+const LIVE_SUN := 2.0                 # siła słońca (Blender: 3,2 W/m²)
+const LIVE_SKY := 1.5                 # siła nieba jako światła otoczenia (Blender: HDRI 0,3)
+const LIVE_REFL := 3.0                # siła nieba w odbiciach
+const LIVE_EXP := 1.0                 # ekspozycja
 const SKY_TEX := preload("res://assets/sky_city.hdr")   # niebo do odbić – ten sam obraz co w Blenderze (city.exr z Blendera, CC0, odbarwione jak w v15)
 const BL_K := 1.0 / 0.9396926     # metry gruntu w Blenderze na metr przewijania (kafel 18 m = 19,16 m gruntu)
 const CAM_PITCH := 72.0               # pochylenie kamery od poziomu (stopnie); v0.2: 62, v0.1: 56
@@ -30,10 +39,12 @@ var overlay: Node2D
 var _fit_h := -1.0
 var k_scroll := 1.0                   # 1 = płaskie kafle; BL_K = scena 3D z Blendera
 var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazwa -> MeshInstance3D
+var live := false                     # v0.6: światło na żywo
 
 
 func _ready() -> void:
-	skip_2d = ResourceLoader.exists(SCENE_3D)
+	live = (OS.has_feature("swiatlo") or "--live" in OS.get_cmdline_user_args()) and ResourceLoader.exists(SCENE_LIVE)
+	skip_2d = live or ResourceLoader.exists(SCENE_3D)
 	super._ready()
 	for n in [L_ground, L_plsh, L_plates, obj_sh, L_haze, L_act]:
 		n.visible = false
@@ -132,9 +143,37 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 45.0
+	if live:
+		env.background_color = Color(0.05, 0.04, 0.05)
+		var sky := Sky.new()
+		var psm := PanoramaSkyMaterial.new()
+		psm.panorama = SKY_TEX
+		sky.sky_material = psm
+		env.sky = sky
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_energy = LIVE_SKY
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = LIVE_EXP
+		env.background_energy_multiplier = LIVE_REFL
+		sun.light_energy = LIVE_SUN
+		for a in OS.get_cmdline_user_args():   # strojenie na komputerze: --sun= --sky= --exp= --refl=
+			var kv := a.trim_prefix("--").split("=")
+			if kv.size() == 2:
+				match kv[0]:
+					"sun": sun.light_energy = float(kv[1])
+					"sky": env.ambient_light_energy = float(kv[1])
+					"exp": env.tonemap_exposure = float(kv[1])
+					"refl": env.background_energy_multiplier = float(kv[1])
 	# scena 3D z Blendera (v16) albo – gdy jej brak – płaskie kafle Przedpola (trzy okrążenia) i grunt pod nimi
 	var laps := range(-1, 2)
-	if ResourceLoader.exists(SCENE_3D):
+	if live:
+		laps = []
+		k_scroll = BL_K
+		var scl: Node3D = load(SCENE_LIVE).instantiate()
+		w3.add_child(scl)
+		_live_mats(scl, {})
+	elif ResourceLoader.exists(SCENE_3D):
 		laps = []
 		k_scroll = BL_K
 		var sc: Node3D = load(SCENE_3D).instantiate()
@@ -238,6 +277,34 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 		_bake_mats(c, cache)
 
 
+# v0.6: materiały do światła na żywo – kolor z .glb, obok mapa ORM (zacienienie szczelin, chropowatość, metal) i nierówności
+func _live_mats(n: Node, cache: Dictionary) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
+		var tex: Texture2D = src.albedo_texture if src else null
+		if not cache.has(tex):
+			var m := ORMMaterial3D.new()
+			m.albedo_texture = tex
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if tex:
+				var base := tex.resource_path.get_base_dir() + "/" + tex.resource_path.get_file().get_basename().trim_prefix("przedpole_")
+				if ResourceLoader.exists(base + "_orm.png"):
+					m.orm_texture = load(base + "_orm.png")
+					m.ao_enabled = true
+					m.ao_light_affect = 0.3
+				if ResourceLoader.exists(base + "_nrm.png") and not "--nonrm" in OS.get_cmdline_user_args():
+					m.normal_enabled = true
+					m.normal_texture = load(base + "_nrm.png")
+			cache[tex] = m
+		mi.material_override = cache[tex]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if mi.name.begins_with("DS_"):
+			ds_nodes[String(mi.name)] = mi
+	for c in n.get_children():
+		_live_mats(c, cache)
+
+
 func _mm(mesh: PrimitiveMesh, size: Vector3, col: Color, parent: Node3D) -> MultiMeshInstance3D:
 	if mesh is BoxMesh:
 		mesh.size = size
@@ -300,7 +367,7 @@ func _draw_overlay() -> void:
 	var vh := get_viewport_rect().size.y
 	for f in floats:
 		overlay.draw_string(font, Vector2(0, vh * 0.3 - f[2] * 40.0), f[1], HORIZONTAL_ALIGNMENT_CENTER, W, 52, Color("ffc61a"))
-	overlay.draw_string(font, Vector2(0, vh - 24), VERSION_P, HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color(1, 1, 1, 0.5))
+	overlay.draw_string(font, Vector2(0, vh - 24), VERSION_LIVE if live else VERSION_P,HORIZONTAL_ALIGNMENT_CENTER, W, 22, Color(1, 1, 1, 0.5))
 	if over:
 		overlay.draw_rect(Rect2(0, 0, W, vh), Color(0, 0, 0, 0.6))
 		overlay.draw_string(font, Vector2(0, vh / 2 - 30), "KONIEC GRY", HORIZONTAL_ALIGNMENT_CENTER, W, 72, Color.WHITE)

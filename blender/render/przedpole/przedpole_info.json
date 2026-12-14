@@ -1,5 +1,5 @@
 {
- "version": "v17",
+ "version": "v18",
  "chunks": 9,
  "chunk_len_m": 19.0,
  "zone_len_m": 151.2,
@@ -903,9 +903,9 @@
  ],
  "lamps": 4,
  "road_marks": {
+  "arrow": 8,
   "hatch": 13,
-  "speed": 8,
-  "arrow": 8
+  "speed": 8
  },
  "facilities": [
   {

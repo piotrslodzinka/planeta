@@ -17,3 +17,7 @@ godot/assets/przedpole/*.png
 blender/render/przedpole/przedpole_ST_*.png
 blender/render/przedpole/przedpole_DS_*.png
 godot/assets/przedpole/*.json
+godot/assets/przedpole_live/*.glb
+godot/assets/przedpole_live/*.jpg
+godot/assets/przedpole_live/*.png
+godot/assets/przedpole_live/*.json
