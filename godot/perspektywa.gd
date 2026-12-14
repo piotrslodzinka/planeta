@@ -12,7 +12,7 @@ extends "res://main.gd"
 # v0.7: statek gracza = model 3D z Blendera (skrypt planeta_mysliwiec_v1.py, assets/mysliwiec/mysliwiec.glb) zamiast trójkąta;
 #       oświetla go słońce gry i rzuca prawdziwy cień; gdy modelu brak – trójkąt jak dotąd.
 
-const VERSION_P := "próba perspektywy v0.7 – nowy myśliwiec"
+const VERSION_P := "próba perspektywy v0.7.1 – myśliwiec v2"
 const SHIP_3D := "res://assets/mysliwiec/mysliwiec.glb"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
