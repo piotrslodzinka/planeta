@@ -10,3 +10,4 @@ desktop.ini
 godot_bin/
 godot/.godot/
 godot/build/
+godot/assets/*.gd.uid
