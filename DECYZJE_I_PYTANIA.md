@@ -13,6 +13,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Decyzje
 
+8. **Światło na żywo odrzucone, zostaje światło wypalone v0.5 (2026-12-14, decyzja użytkownika):** próba v0.6 (osobna aplikacja „PLANETA światło”, skrypt v18 z samymi materiałami, słońce, niebo i odbicia liczone w grze) na telefonie: spadek do 55 FPS, zysk jakości niezauważalny, w kilku miejscach wygląda gorzej. Kod próby zostaje w repozytorium (perspektywa.gd z --live, eksport „Android swiatlo”, skrypt v18), ale dalej rozwijamy v0.5 (skrypt v17).
+
 7. **Głębia sceny 3D (2026-12-14, decyzja użytkownika):** po teście v16 na telefonie (60 FPS, ale bez „efektu wow”) użytkownik wybrał nierówne płyty (wgniecenia, rysy) i mocniejszy kontrast materiałów (przetarte krawędzie, większe różnice odcienia). Odrzucił niższe słońce i dłuższe cienie (zmieniłyby rzut cienia jednostek powietrznych) oraz pełne światło na żywo. Dodatkowo połysk liczony w grze na żywo (odbicie nieba i błysk słońca) – skrypt v17, perspektywa v0.5. Pełne wypalenie v17 zrobione na komputerze użytkownika w nocy (ok. 5 h, w tym przerwa na uśpienie komputera). Test użytkownika na telefonie: „tak, jest znacznie lepiej” – v0.5 przyjęta.
 
 6. **Przedpole jako scena 3D z Blendera (2026-12-14, zgoda użytkownika na skrypt v16):**
