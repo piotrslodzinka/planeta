@@ -4,7 +4,7 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Otwarte pytania (kolejność do ustalenia z użytkownikiem)
 
-1. Jak Godot ma czerpać z Blendera (rendery tła + modele i pozycje obiektów z Blendera?) – do ustalenia.
+1. Przeniesienie Przedpola z Blendera do Godota jako sceny 3D (oświetlenie wypalone w tekstury) – propozycja czeka na zgodę.
 2. Niszczenie obiektów na ziemi – rekomendacja: zwykłe strzały, na początek nakładka (wybuch + wrak). Kapsuły z kontenerów: zestaw z GALAXY czy własny?
 3. Miększe cienie w renderze (`SUN_ANGLE` 8–12).
 4. Cokół komina – jaśniejszy beton albo usunąć.
@@ -12,6 +12,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 6. Kolejne strefy planety.
 
 ## Decyzje
+
+5. **Perspektywa gry (2026-12-14, decyzja użytkownika):** widok w perspektywie zamiast z góry – zaakceptowana próba v0.3: kamera 25 m nad gruntem, pochylona 72°, kąt widzenia 24° (w poziomie), pole gry na cały ekran (od dołu do paska wyniku), statek i myśliwce 3,5 m nad gruntem, cienie ze słońca z renderu v15. Wcześniejsze próby: 56° (za nisko, gra na połowie ekranu), 62° (myśliwce u góry za małe). Konsekwencja: tło trzeba przenieść z Blendera jako scenę 3D (płaskie kafle mają płaskie ściany).
 
 4. **Przejście na Godota (2026-12-14, decyzja użytkownika):** po teście na telefonie (60 FPS) gra przechodzi z HTML na Godot 4 (projekt `godot/`); wersja HTML zostaje jako wzór. Na razie bez ekranu startowego – gra zaczyna się od razu po uruchomieniu aplikacji (ekran startowy później). Użytkownik chce, żeby Godot czerpał z Blendera – sposób do ustalenia.
 
