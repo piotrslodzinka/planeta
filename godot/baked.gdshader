@@ -17,14 +17,33 @@ uniform float env_k = 1.6;
 uniform float sun_k = 5.0;
 uniform float f0_min = 0.08;
 uniform vec3 sun_col = vec3(1.0, 0.95, 0.88);
+// v0.9 (próba kolorów planety): szare płyty planszy przemalowane na granat, cała powierzchnia nieco ciemniejsza;
+// jednostki w powietrzu (statek, myśliwce) tego materiału nie używają, więc zostają tak jasne jak były
+uniform vec3 plate_col : source_color = vec3(0.149, 0.149, 0.353);   // kolor płyt #26265a
+uniform float plate_ref = 0.12;      // jasność typowej szarej płyty w wypaleniu (liniowo) – ona dostaje dokładnie plate_col
+uniform float plate_k = 1.0;          // 0 = płyty szare jak w v0.5, 1 = granat
+uniform float surf_k = 0.85;          // przyciemnienie całej powierzchni (1 = jak w v0.5)
+uniform float plate_gloss = 0.15;      // połysk granatowych płyt względem v0.5 (odbicie nieba rozjaśniało je na szaro)
+varying float v_dim;
 
 varying float v_rough;
 varying float v_f0;
 varying float v_sun;
 
 void fragment() {
+	v_dim = 1.0;
 	vec4 m = use_mat ? texture(mat_tex, UV) : vec4(0.0, 0.6, 1.0, 1.0);
 	ALBEDO = texture(tex, UV).rgb;
+	if (receive && plate_k > 0.0) {
+		// tylko szare (mało nasycone) i niezbyt jasne piksele: płyty; farba, napisy, grunt i białe linie zostają
+		float mx = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b));
+		float sat = (mx - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b))) / max(mx, 0.001);
+		float lum = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		float mask = (1.0 - smoothstep(0.30, 0.50, sat)) * (1.0 - smoothstep(0.25, 0.45, lum)) * plate_k;
+		ALBEDO = mix(ALBEDO, plate_col * (lum / plate_ref), mask);
+		v_dim = mix(1.0, plate_gloss, mask);
+	}
+	ALBEDO *= surf_k;
 	// szczeliny i cienie z wypalenia nie lśnią
 	float occ = clamp(dot(ALBEDO, vec3(0.333)) * 5.0, 0.0, 1.0);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -40,10 +59,10 @@ void fragment() {
 	float fres = f0 + (1.0 - f0) * pow(1.0 - max(dot(n, v), 0.0), 5.0);
 	vec2 suv = vec2(atan(r.x, -r.z) / 6.2831853 + 0.5, acos(clamp(r.y, -1.0, 1.0)) / 3.1415927);
 	vec3 e = textureLod(sky, suv, m.g * 7.0).rgb;
-	EMISSION = use_mat ? e * fres * env_k * occ * (1.0 - 0.6 * m.g) : vec3(0.0);
+	EMISSION = use_mat ? e * fres * env_k * occ * (1.0 - 0.6 * m.g) * v_dim * surf_k : vec3(0.0);
 	v_rough = clamp(m.g, 0.08, 1.0);
 	v_f0 = f0;
-	v_sun = m.b * occ;
+	v_sun = m.b * occ * v_dim * surf_k;
 }
 
 void light() {
