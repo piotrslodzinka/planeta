@@ -4,10 +4,13 @@ extends "res://main.gd"
 # statek i myśliwce lecą 3,5 m nad gruntem, cienie rzuca słońce (kierunek jak w renderze v15).
 # v0.3: kamera wyżej i bardziej z góry, węższy kąt widzenia – myśliwce u góry ekranu tylko ok. 1/4 mniejsze niż na dole (v0.2: o połowę).
 # v0.2: pole gry dopasowane do kadru – od dołu ekranu do paska wyniku (wcześniej tylko dolna połowa).
-# Ściany obiektów są jeszcze płaskie (to tylko obrazek na ziemi) – docelowo scena 3D z Blendera.
+# v0.4: zamiast płaskich kafli scena 3D z Blendera (skrypt v16, assets/przedpole/przedpole.glb): światło wypalone
+#       w teksturach, obiekty do zniszczenia (DS_…) osobno; gdy sceny brak – płaskie kafle jak w v0.3.
 
-const VERSION_P := "próba perspektywy v0.3"
+const VERSION_P := "próba perspektywy v0.4 – scena 3D z Blendera"
 const TILE_M := 18.0
+const SCENE_3D := "res://assets/przedpole/przedpole.glb"
+const BL_K := 1.0 / 0.9396926     # metry gruntu w Blenderze na metr przewijania (kafel 18 m = 19,16 m gruntu)
 const CAM_PITCH := 72.0               # pochylenie kamery od poziomu (stopnie); v0.2: 62, v0.1: 56
 const CAM_HEIGHT := 25.0              # wysokość kamery nad gruntem (m)
 const CAM_FOV := 24.0                 # kąt widzenia w poziomie (stopnie)
@@ -24,6 +27,8 @@ var mm_eshots: MultiMeshInstance3D
 var mm_parts: MultiMeshInstance3D
 var overlay: Node2D
 var _fit_h := -1.0
+var k_scroll := 1.0                   # 1 = płaskie kafle; BL_K = scena 3D z Blendera
+var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazwa -> MeshInstance3D
 
 
 func _ready() -> void:
@@ -73,7 +78,11 @@ func _to_logic(p: Vector2) -> Vector2:
 
 
 func _world(p: Vector2, y: float) -> Vector3:
-	return Vector3(p.x / 100.0 - 4.5, y, -scroll / 100.0 + near_z - (H - p.y) / 100.0)
+	return Vector3(p.x / 100.0 - 4.5, y, -_sz() + near_z - (H - p.y) / 100.0)
+
+
+func _sz() -> float:
+	return scroll / 100.0 * k_scroll
 
 
 func _tex_mat(tex: Texture2D, tint: Color) -> StandardMaterial3D:
@@ -121,8 +130,15 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 45.0
-	# kafle Przedpola (trzy okrążenia: przed startem i w oddali też jest teren) i grunt pod nimi
-	for lap in range(-1, 2):
+	# scena 3D z Blendera (v16) albo – gdy jej brak – płaskie kafle Przedpola (trzy okrążenia) i grunt pod nimi
+	var laps := range(-1, 2)
+	if ResourceLoader.exists(SCENE_3D):
+		laps = []
+		k_scroll = BL_K
+		var sc: Node3D = load(SCENE_3D).instantiate()
+		w3.add_child(sc)
+		_bake_mats(sc, {})
+	for lap in laps:
 		for i in NT:
 			var mi := MeshInstance3D.new()
 			var pm := PlaneMesh.new()
@@ -187,6 +203,28 @@ func _build_world() -> void:
 	mm_parts.multimesh.use_colors = true
 
 
+# materiały sceny 3D: tekstura z wypalonym światłem; plansza (ST_) przyjmuje cienie na żywo, obiekty DS_ je rzucają
+func _bake_mats(n: Node, cache: Dictionary) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		var ds := mi.name.begins_with("DS_")
+		var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
+		var tex: Texture2D = src.albedo_texture if src else null
+		var key := [tex, ds]
+		if not cache.has(key):
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://baked.gdshader")
+			m.set_shader_parameter("tex", tex)
+			m.set_shader_parameter("receive", not ds)
+			cache[key] = m
+		mi.material_override = cache[key]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ds else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ds:
+			ds_nodes[String(mi.name)] = mi
+	for c in n.get_children():
+		_bake_mats(c, cache)
+
+
 func _mm(mesh: PrimitiveMesh, size: Vector3, col: Color, parent: Node3D) -> MultiMeshInstance3D:
 	if mesh is BoxMesh:
 		mesh.size = size
@@ -208,7 +246,7 @@ func _process(dt: float) -> void:
 	super._process(dt)
 	if rig == null:
 		return
-	rig.position = Vector3(0, 0, -scroll / 100.0)
+	rig.position = Vector3(0, 0, -_sz())
 	var blink: bool = inv > 0 and inv < 100 and int(inv * 10) % 2 == 1
 	ship_mi.visible = alive and not blink
 	ship_mi.position = _world(ship, 3.5)

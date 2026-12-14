@@ -52,3 +52,10 @@ Osobna aplikacja `PLANETA perspektywa` (`build\planeta_perspektywa.apk`, instalu
 v0.2 (2026-12-14, uwagi użytkownika: kąt trochę wyższy, gra działa tylko na połowie ekranu): kamera pochylona 62°; pole gry liczone z kadru – od dołu ekranu do paska wyniku (szyk eskadry u góry ekranu, statek na dole).
 
 v0.3 (2026-12-14, uwagi użytkownika: jeszcze większy kąt, myśliwce za małe): kamera 25 m nad gruntem, pochylona 72°, kąt widzenia 24° – myśliwce u góry ekranu ok. 1/4 mniejsze niż na dole (w v0.2 o połowę); pole gry nadal na cały ekran.
+
+v0.4 (2026-12-14): zamiast płaskich kafli prawdziwa scena 3D z Blendera – skrypt `blender/planeta_przedpole_v16.py` zapisuje `godot/assets/przedpole/przedpole.glb`:
+- ta sama plansza co w v15 (SEED 1), światło i cienie z CYCLES wypalone w teksturach (9 kawałków planszy `ST_01…ST_09` po 19 m);
+- obiekty do zniszczenia osobno, z nazwami: `DS_cont_C20_0001`, `DS_veh_truck_003`, `DS_ship_002`, `DS_tank_004`, `DS_fueltruck_005` (lista z pozycjami w `przedpole_godot.json`);
+- w grze: shader `baked.gdshader` – kolor z tekstury, Godot dokłada tylko cienie na żywo (statek, myśliwce, obiekty do zniszczenia).
+Pliki sceny (`assets/przedpole/`) nie trafiają do repozytorium (duże, odtwarzalne skryptem); bez nich gra pokazuje płaskie kafle jak w v0.3.
+Test na scenie próbnej (wypalanie w niskiej jakości, 3 min): komputer i emulator 60 FPS, cienie statku i myśliwców na płytach działają.

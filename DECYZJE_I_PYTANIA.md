@@ -4,7 +4,7 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Otwarte pytania (kolejność do ustalenia z użytkownikiem)
 
-1. Przeniesienie Przedpola z Blendera do Godota jako sceny 3D (oświetlenie wypalone w tekstury) – propozycja czeka na zgodę.
+1. Scena 3D Przedpola z Blendera (skrypt v16, decyzja 6) – czeka na pełne wypalenie u użytkownika i ocenę na telefonie.
 2. Niszczenie obiektów na ziemi – rekomendacja: zwykłe strzały, na początek nakładka (wybuch + wrak). Kapsuły z kontenerów: zestaw z GALAXY czy własny?
 3. Miększe cienie w renderze (`SUN_ANGLE` 8–12).
 4. Cokół komina – jaśniejszy beton albo usunąć.
@@ -12,6 +12,13 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 6. Kolejne strefy planety.
 
 ## Decyzje
+
+6. **Przedpole jako scena 3D z Blendera (2026-12-14, zgoda użytkownika na skrypt v16):**
+    - Skrypt `blender/planeta_przedpole_v16.py` buduje tę samą planszę co v15 (SEED 1) i zapisuje ją do Godota jako `godot/assets/przedpole/przedpole.glb` – zamiast kafli PNG.
+    - Światło i cienie CYCLES wypalone w teksturach (słońce, niebo, lampy placów, odbite światło); połysk metalu wypalony z kierunku kamery gry (72°). Plansza w 9 kawałkach po 19 m (`ST_01…`), tekstura 2048 px na kawałek (ok. 150 px/m na płytach), 128 próbek (przy wypalaniu odszumianie nie działa).
+    - Obiekty do zniszczenia (kontenery, pojazdy, statki, zbiorniki, cysterny) osobno, nazwy `DS_<rodzaj>_<nr>`, punkt obrotu w środku podstawy; lista z pozycjami w `przedpole_godot.json`. Ich cienie rzuca Godot na żywo (nie są wypalone w planszy), więc po zniszczeniu nie zostaje cień.
+    - Założenia przyjęte samodzielnie: spody i grunt pod płytami pominięte (niewidoczne); w grze 1 m przewijania = 1,064 m gruntu Blendera (jak kafle z kamerą pochyloną 20°); pliki sceny poza repozytorium (ok. 25 MB, odtwarzalne skryptem); kafle PNG dla gry HTML nadal z v15.
+    - Próba (wypalanie w niskiej jakości): komputer i emulator 60 FPS; scena w grze `próba perspektywy v0.4`.
 
 5. **Perspektywa gry (2026-12-14, decyzja użytkownika):** widok w perspektywie zamiast z góry – zaakceptowana próba v0.3: kamera 25 m nad gruntem, pochylona 72°, kąt widzenia 24° (w poziomie), pole gry na cały ekran (od dołu do paska wyniku), statek i myśliwce 3,5 m nad gruntem, cienie ze słońca z renderu v15. Wcześniejsze próby: 56° (za nisko, gra na połowie ekranu), 62° (myśliwce u góry za małe). Konsekwencja: tło trzeba przenieść z Blendera jako scenę 3D (płaskie kafle mają płaskie ściany).
 
