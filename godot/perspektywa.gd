@@ -14,11 +14,11 @@ extends "res://main.gd"
 # v0.8: zestrzelony myśliwiec nie znika – koziołkuje, ciągnie dym i ogień, spada na ziemię, wybucha i zostaje
 #       wrak z wypaloną plamą, który dymi i odjeżdża razem z mapą.
 
-const VERSION_P := "próba perspektywy v0.8 – spadające myśliwce"
+const VERSION_P := "próba perspektywy v0.8.1 – spadające myśliwce, słabszy efekt"
 const GROUND_Y := 0.22                # wysokość, na której rozbija się wrak (płyty Przedpola: 0,2 m nad gruntem)
 const FALL_G := 4.0                   # „grawitacja” spadania (m/s²) – mniej niż prawdziwa, żeby upadek trwał ok. 1,4 s
 const FALL_DRAG := 0.7                # wytracanie prędkości poziomej w locie (1/s)
-const WRECK_SMOKE := 4.5              # jak długo dymi wrak na ziemi (s)
+const WRECK_SMOKE := 2.5              # jak długo dymi wrak na ziemi (s)
 const MAX_FX := 900                   # najwięcej kłębów dymu/ognia naraz
 
 class Wreck:
@@ -389,8 +389,8 @@ func _kill_fighter(f: Fighter) -> void:
 	w3d.add_child(s)
 	w.spr = s
 	wrecks.append(w)
-	for i in 6:
-		_add_fx(fire, w.pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.3, 0.5, 1.1, Color(1.0, 0.55, 0.15, 0.9))
+	for i in 2:
+		_add_fx(fire, w.pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.2, 0.25, 0.5, Color(1.0, 0.55, 0.15, 0.6))
 
 
 # uderzenie w ziemię: kula ognia, iskry, odłamki, słup dymu i ciemna plama pod wrakiem
@@ -399,18 +399,18 @@ func _crash(w: Wreck) -> void:
 	w.t = 0.0
 	w.pos.y = GROUND_Y
 	var p := w.pos
-	for i in 10:
-		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.45, 0.8), 0.6, 1.7, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.95), 0.0, 2.0)
-	for i in 28:
+	for i in 4:
+		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.3, 0.5), 0.3, 0.75, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.6), 0.0, 2.0)
+	for i in 14:
 		var a := randf() * TAU
 		var sp := randf_range(2.0, 5.5)
-		_add_fx(fire, p, Vector3(cos(a) * sp, randf_range(2.5, 6.0), sin(a) * sp), randf_range(0.5, 1.0), 0.16, 0.05, Color(1.0, 0.8, 0.35, 1.0), 9.0, 0.8)
-	for i in 14:
+		_add_fx(fire, p, Vector3(cos(a) * sp, randf_range(2.5, 6.0), sin(a) * sp), randf_range(0.5, 1.0), 0.1, 0.04, Color(1.0, 0.8, 0.35, 0.9), 9.0, 0.8)
+	for i in 8:
 		var a := randf() * TAU
 		var sp := randf_range(1.5, 4.0)
 		_add_fx(smoke, p, Vector3(cos(a) * sp, randf_range(3.0, 6.0), sin(a) * sp), randf_range(0.7, 1.2), 0.12, 0.08, Color(0.12, 0.1, 0.09, 1.0), 10.0, 0.5)
-	for i in 8:
-		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.4, 2.2), 0.7, 2.0, Color(0.2, 0.18, 0.17, 0.75), 0.0, 1.0)
+	for i in 3:
+		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.0, 1.5), 0.4, 0.9, Color(0.2, 0.18, 0.17, 0.4), 0.0, 1.0)
 	var c := MeshInstance3D.new()
 	c.mesh = crater_mesh
 	c.position = Vector3(p.x, GROUND_Y + 0.03, p.z)
@@ -442,22 +442,22 @@ func _update_wrecks(dt: float) -> void:
 			w.spr.modulate = Color.WHITE.lerp(Color(0.45, 0.33, 0.28), clamp(w.t / 1.2, 0.0, 1.0))
 			w.puff -= dt
 			while w.puff <= 0:
-				w.puff += 0.025
+				w.puff += 0.07
 				var j := Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
-				_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(1.2, 1.8), 0.22, 0.9, Color(0.22, 0.2, 0.2, 0.7), 0.0, 0.0)
-				_add_fx(fire, w.pos + j, w.vel * 0.3, 0.22, 0.32, 0.08, Color(1.0, 0.55, 0.15, 0.9))
+				_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(0.7, 1.0), 0.12, 0.4, Color(0.22, 0.2, 0.2, 0.4), 0.0, 0.0)
+				_add_fx(fire, w.pos + j, w.vel * 0.3, 0.15, 0.16, 0.05, Color(1.0, 0.55, 0.15, 0.7))
 			if w.pos.y <= GROUND_Y:
 				_crash(w)
 		else:
 			var k: float = clamp(1.0 - w.t / WRECK_SMOKE, 0.0, 1.0)
 			w.puff -= dt
 			while w.puff <= 0:
-				w.puff += 0.09
+				w.puff += 0.25
 				var j := Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.25, 0.25))
 				if k > 0:
-					_add_fx(smoke, w.pos + j, Vector3(0.15, 0.7 + k * 0.5, 0.0), randf_range(1.6, 2.4), 0.3, 1.1 + k * 0.6, Color(0.17, 0.16, 0.16, 0.55 * k + 0.1), 0.0, 0.0)
-				if k > 0.5:
-					_add_fx(fire, w.pos + j, Vector3(0, 0.6, 0), 0.3, 0.35 * k, 0.1, Color(1.0, 0.5, 0.12, 0.8))
+					_add_fx(smoke, w.pos + j, Vector3(0.15, 0.7 + k * 0.5, 0.0), randf_range(1.0, 1.4), 0.15, 0.4 + k * 0.3, Color(0.17, 0.16, 0.16, 0.3 * k + 0.05), 0.0, 0.0)
+				if k > 0.6:
+					_add_fx(fire, w.pos + j, Vector3(0, 0.6, 0), 0.3, 0.15 * k, 0.05, Color(1.0, 0.5, 0.12, 0.6))
 		if w.pos.z > gone_z:
 			w.spr.queue_free()
 			if w.crater:
