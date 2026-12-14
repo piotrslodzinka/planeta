@@ -7,7 +7,7 @@ extends "res://main.gd"
 # v0.4: zamiast płaskich kafli scena 3D z Blendera (skrypt v16, assets/przedpole/przedpole.glb): światło wypalone
 #       w teksturach, obiekty do zniszczenia (DS_…) osobno; gdy sceny brak – płaskie kafle jak w v0.3.
 
-const VERSION_P := "próba perspektywy v0.4 – scena 3D z Blendera"
+const VERSION_P := "próba perspektywy v0.5 – połysk i nierówności"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
 const SKY_TEX := preload("res://assets/sky_city.hdr")   # niebo do odbić – ten sam obraz co w Blenderze (city.exr z Blendera, CC0, odbarwione jak w v15)
@@ -224,6 +224,10 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 					m.set_shader_parameter("mat_tex", load(mp))
 					m.set_shader_parameter("sky", SKY_TEX)
 					m.set_shader_parameter("use_mat", true)
+					var np := mp.replace("_mat.png", "_nrm.png")
+					if ResourceLoader.exists(np):
+						m.set_shader_parameter("nrm_tex", load(np))
+						m.set_shader_parameter("use_nrm", true)
 			cache[key] = m
 		mi.material_override = cache[key]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ds else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

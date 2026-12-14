@@ -6,6 +6,8 @@
 #      W teksturze tylko światło rozproszone; obok mapa materiału przedpole_ST_NN_mat.png / przedpole_DS_NN_mat.png
 #      (R = siła odbicia, G = chropowatość, B = światło słońca). Gra liczy odbicia nieba (city.exr) i błysk słońca na żywo,
 #      więc płyty lśnią i zmieniają się, gdy przesuwają się po ekranie. LIVE_GLOSS = False = jak v16.
+#      Głębia (decyzja użytkownika: punkty 1 i 3, słońce bez zmian): wgniecenia i drobne rysy na płytach (PANEL_BUMP) +
+#      mapa nierówności *_nrm.png dla gry; przetarte, jaśniejsze krawędzie (EDGE_WEAR); większe różnice odcienia (TONE_VAR).
 #
 # v16: zamiast kafli PNG – eksport sceny 3D do Godota (glTF .glb). Ta sama plansza (ten sam SEED), ale:
 #      • oświetlenie i cienie CYCLES wypalone w tekstury (słońce, niebo, lampy placów, odbite światło), więc gra
@@ -85,6 +87,9 @@ SINK_H = 0.12             # o ile niżej (m)
 STRUCT_P = 0.35           # szansa na wysoką konstrukcję na zwykłej płycie (komin, estakada rur, maszt, antena)
 DETAIL = 1.0              # ilość detali na płytach (śruby, kratki, włazy serwisowe, kanały kablowe); 0 = bez
 GRIME = 1.0               # brud w szczelinach i przy krawędziach + zacieki (0 = bez)
+EDGE_WEAR = 0.6           # v17: przetarte, jaśniejsze krawędzie płyt i obiektów (0 = bez) – kontrast
+TONE_VAR = 0.45           # v17: różnice odcienia między miejscami płyt (v16: 0,25) – kontrast
+PANEL_BUMP = 0.35         # v17: wgniecenia i drobne rysy na płytach (0 = gładkie) – w grze łapią światło na żywo
 
 MODULE = 1.5              # moduł siatki płyt (m); ekran = 6 modułów
 # rozmiary zwykłych płyt w modułach (szer., wys.) i ich wagi – im większa waga, tym częściej
@@ -254,7 +259,7 @@ def panel_material(name, col):
     tc = nt.nodes.new('ShaderNodeTexCoord')
     base = nt.nodes.new('ShaderNodeRGB'); base.outputs[0].default_value = lin(col)
     tone = noise_mask(nt, tc, 0.12, 2.0, 0.3, 0.75)                 # łagodne różnice odcienia na dużej przestrzeni
-    f0, A0, B0, o0 = mix_node(nt, 'MULTIPLY'); f0.default_value = 0.25
+    f0, A0, B0, o0 = mix_node(nt, 'MULTIPLY'); f0.default_value = TONE_VAR
     nt.links.new(base.outputs[0], A0); nt.links.new(tone, B0)
     rust = noise_mask(nt, tc, 1.4, 8.0, 0.78 - 0.14 * RUST, 0.84 - 0.14 * RUST)   # rzadkie plamy rdzy
     f1, A1, B1, o1 = mix_node(nt); B1.default_value = lin((0x6e, 0x36, 0x1c))
@@ -283,6 +288,36 @@ def panel_material(name, col):
             nt.links.new(ma.outputs[0], f4); nt.links.new(out_c, A4); out_c = o4
         except Exception as e:
             print("GALAXY: brud – pomijam:", e)
+    nrm = None
+    if EDGE_WEAR > 0 or PANEL_BUMP > 0:
+        try:                                                            # v17: przetarte, jaśniejsze krawędzie (zaokrąglenie w CYCLES)
+            bv = nt.nodes.new('ShaderNodeBevel'); set_in(bv, ["Radius"], 0.015); bv.samples = 8
+            geo = nt.nodes.new('ShaderNodeNewGeometry')
+            dt = nt.nodes.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'
+            nt.links.new(bv.outputs['Normal'], dt.inputs[0]); nt.links.new(geo.outputs['Normal'], dt.inputs[1])
+            ed = nt.nodes.new('ShaderNodeMath'); ed.operation = 'MULTIPLY_ADD'; ed.use_clamp = True
+            ed.inputs[1].default_value = -25.0; ed.inputs[2].default_value = 25.0      # (1 − dot) · 25
+            nt.links.new(dt.outputs['Value'], ed.inputs[0])
+            ew = nt.nodes.new('ShaderNodeMath'); ew.operation = 'MULTIPLY'; ew.inputs[1].default_value = EDGE_WEAR; ew.use_clamp = True
+            nt.links.new(ed.outputs[0], ew.inputs[0])
+            f5, A5, B5, o5 = mix_node(nt); B5.default_value = lin(shade(col, 2.6))
+            nt.links.new(ew.outputs[0], f5); nt.links.new(out_c, A5); out_c = o5
+            nrm = bv.outputs['Normal']
+            if PANEL_BUMP > 0:                                          # v17: wgniecenia i drobne rysy – łapią światło w grze
+                dent = nt.nodes.new('ShaderNodeTexNoise'); set_in(dent, ["Scale"], 2.2); set_in(dent, ["Detail"], 3.0)
+                nt.links.new(tc.outputs['Object'], dent.inputs['Vector'])
+                mp2 = nt.nodes.new('ShaderNodeMapping'); nt.links.new(tc.outputs['Object'], mp2.inputs['Vector'])
+                mp2.inputs['Scale'].default_value = (40.0, 3.0, 40.0)
+                scr = nt.nodes.new('ShaderNodeTexNoise'); set_in(scr, ["Scale"], 6.0); set_in(scr, ["Detail"], 2.0)
+                nt.links.new(mp2.outputs['Vector'], scr.inputs['Vector'])
+                hs = nt.nodes.new('ShaderNodeMath'); hs.operation = 'MULTIPLY_ADD'; hs.inputs[1].default_value = 0.25
+                nt.links.new(scr.outputs['Fac'], hs.inputs[0]); nt.links.new(dent.outputs['Fac'], hs.inputs[2])
+                bp = nt.nodes.new('ShaderNodeBump'); set_in(bp, ["Strength"], PANEL_BUMP); set_in(bp, ["Distance"], 0.02)
+                nt.links.new(hs.outputs[0], bp.inputs['Height']); nt.links.new(bv.outputs['Normal'], bp.inputs['Normal'])
+                nrm = bp.outputs['Normal']
+            nt.links.new(nrm, b.inputs['Normal'])
+        except Exception as e:
+            print("PLANETA: krawędzie / wgniecenia – pomijam:", e)
     nt.links.new(out_c, b.inputs['Base Color'])
     rr = nt.nodes.new('ShaderNodeMath'); rr.operation = 'ADD'; rr.inputs[1].default_value = 0.5   # rdza matowa
     nt.links.new(rust, rr.inputs[0]); nt.links.new(rr.outputs[0], b.inputs['Roughness'])
@@ -1710,6 +1745,14 @@ def bake(objs, img, y_mid):
     mi.filepath_raw = os.path.join(GODOT_DIR, mi.name + ".png"); mi.file_format = 'PNG'; mi.save()
     for t_ in tmp + [mi]:
         bpy.data.images.remove(t_)
+    # v17: mapa nierówności (normalne w osiach świata Blendera, 0–1) – wgniecenia i krawędzie łapią światło w grze
+    ni = bpy.data.images.new(img.name + "_nrm", res, res, alpha=False)
+    ni.colorspace_settings.name = 'Non-Color'
+    target(ni)
+    bpy.ops.object.bake(**op_args(bpy.ops.object.bake, type='NORMAL', normal_space='OBJECT', margin=BAKE_MARGIN, use_clear=True,
+                                  target='IMAGE_TEXTURES', use_selected_to_active=False))
+    ni.filepath_raw = os.path.join(GODOT_DIR, ni.name + ".png"); ni.file_format = 'PNG'; ni.save()
+    bpy.data.images.remove(ni)
 def new_img(name, res):
     old_ = bpy.data.images.get(name)
     if old_:

@@ -13,6 +13,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Decyzje
 
+7. **Głębia sceny 3D (2026-12-14, decyzja użytkownika):** po teście v16 na telefonie (60 FPS, ale bez „efektu wow”) użytkownik wybrał nierówne płyty (wgniecenia, rysy) i mocniejszy kontrast materiałów (przetarte krawędzie, większe różnice odcienia). Odrzucił niższe słońce i dłuższe cienie (zmieniłyby rzut cienia jednostek powietrznych) oraz pełne światło na żywo. Dodatkowo połysk liczony w grze na żywo (odbicie nieba i błysk słońca) – skrypt v17, perspektywa v0.5. Pełne wypalenie v17 zrobione na komputerze użytkownika w nocy (ok. 5 h, w tym przerwa na uśpienie komputera).
+
 6. **Przedpole jako scena 3D z Blendera (2026-12-14, zgoda użytkownika na skrypt v16):**
     - Skrypt `blender/planeta_przedpole_v16.py` buduje tę samą planszę co v15 (SEED 1) i zapisuje ją do Godota jako `godot/assets/przedpole/przedpole.glb` – zamiast kafli PNG.
     - Światło i cienie CYCLES wypalone w teksturach (słońce, niebo, lampy placów, odbite światło); połysk metalu wypalony z kierunku kamery gry (72°). Plansza w 9 kawałkach po 19 m (`ST_01…`), tekstura 2048 px na kawałek (ok. 150 px/m na płytach), 128 próbek (przy wypalaniu odszumianie nie działa).

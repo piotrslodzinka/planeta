@@ -1,12 +1,14 @@
 shader_type spatial;
 // Scena z Blendera: światło rozproszone wypalone w teksturze (tex).
 // v0.5: połysk na żywo z mapy materiału (mat_tex: R = siła odbicia, G = chropowatość, B = światło słońca):
-// odbicie nieba (sky, ten sam obraz co w Blenderze) i błysk słońca zmieniają się, gdy płyty przesuwają się po ekranie.
+// odbicie nieba (sky, ten sam obraz co w Blenderze); nrm_tex = wgniecenia i krawędzie (normalne w osiach Blendera) i błysk słońca zmieniają się, gdy płyty przesuwają się po ekranie.
 // Godot dokłada też cienie na żywo (statek, myśliwce, obiekty do zniszczenia).
 render_mode ambient_light_disabled;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mat_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform sampler2D nrm_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform bool use_nrm = false;
 uniform sampler2D sky : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_mat = false;
 uniform bool receive = true;
@@ -26,6 +28,11 @@ void fragment() {
 	// szczeliny i cienie z wypalenia nie lśnią
 	float occ = clamp(dot(ALBEDO, vec3(0.333)) * 5.0, 0.0, 1.0);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (use_nrm) {
+		vec3 nb = texture(nrm_tex, UV).rgb * 2.0 - 1.0;
+		n = normalize(vec3(nb.x, nb.z, -nb.y));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	}
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 v = normalize(CAMERA_POSITION_WORLD - p);
 	vec3 r = reflect(-v, n);
