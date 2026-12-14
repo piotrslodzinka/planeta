@@ -1,15 +1,16 @@
 extends "res://main.gd"
 # PLANETA – próba perspektywy (v0.2): te same zasady gry co main.gd, ale świat w 3D:
-# obecne płaskie kafle Przedpola leżą na ziemi, kamera leci za graczem pochylona ok. 62°,
+# obecne płaskie kafle Przedpola leżą na ziemi, kamera leci za graczem pochylona ok. 72°,
 # statek i myśliwce lecą 3,5 m nad gruntem, cienie rzuca słońce (kierunek jak w renderze v15).
+# v0.3: kamera wyżej i bardziej z góry, węższy kąt widzenia – myśliwce u góry ekranu tylko ok. 1/4 mniejsze niż na dole (v0.2: o połowę).
 # v0.2: pole gry dopasowane do kadru – od dołu ekranu do paska wyniku (wcześniej tylko dolna połowa).
 # Ściany obiektów są jeszcze płaskie (to tylko obrazek na ziemi) – docelowo scena 3D z Blendera.
 
-const VERSION_P := "próba perspektywy v0.2"
+const VERSION_P := "próba perspektywy v0.3"
 const TILE_M := 18.0
-const CAM_PITCH := 62.0               # pochylenie kamery od poziomu (stopnie); v0.1: 56
-const CAM_HEIGHT := 19.0              # wysokość kamery nad gruntem (m)
-const CAM_FOV := 32.0                 # kąt widzenia w poziomie (stopnie)
+const CAM_PITCH := 72.0               # pochylenie kamery od poziomu (stopnie); v0.2: 62, v0.1: 56
+const CAM_HEIGHT := 25.0              # wysokość kamery nad gruntem (m)
+const CAM_FOV := 24.0                 # kąt widzenia w poziomie (stopnie)
 const PLAY_TOP := 0.07                # górna krawędź pola gry (ułamek wysokości ekranu, pod paskiem wyniku)
 const PLAY_BOTTOM := 0.99             # dolna krawędź pola gry
 
@@ -108,7 +109,7 @@ func _build_world() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.16, 0.12, 0.13)
-	env.fog_density = 0.012
+	env.fog_density = 0.006
 	var we := WorldEnvironment.new()
 	we.environment = env
 	w3.add_child(we)

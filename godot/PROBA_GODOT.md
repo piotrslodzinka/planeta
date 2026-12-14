@@ -50,3 +50,5 @@ Osobna aplikacja `PLANETA perspektywa` (`build\planeta_perspektywa.apk`, instalu
 
 
 v0.2 (2026-12-14, uwagi użytkownika: kąt trochę wyższy, gra działa tylko na połowie ekranu): kamera pochylona 62°; pole gry liczone z kadru – od dołu ekranu do paska wyniku (szyk eskadry u góry ekranu, statek na dole).
+
+v0.3 (2026-12-14, uwagi użytkownika: jeszcze większy kąt, myśliwce za małe): kamera 25 m nad gruntem, pochylona 72°, kąt widzenia 24° – myśliwce u góry ekranu ok. 1/4 mniejsze niż na dole (w v0.2 o połowę); pole gry nadal na cały ekran.
