@@ -13,13 +13,16 @@ extends "res://main.gd"
 #       oświetla go słońce gry i rzuca prawdziwy cień; gdy modelu brak – trójkąt jak dotąd.
 # v0.8: zestrzelony myśliwiec nie znika – koziołkuje, ciągnie dym i ogień, spada na ziemię, wybucha i zostaje
 #       wrak z wypaloną plamą, który dymi i odjeżdża razem z mapą.
+#       v0.8.2: różne zakończenia (losowo, nie dwa razy z rzędu to samo): rozbicie z wybuchem, ciche spadanie z dymem,
+#       wybuch w powietrzu, rozpad na kawałki, korkociąg.
 
-const VERSION_P := "próba perspektywy v0.8.1 – spadające myśliwce, słabszy efekt"
+const VERSION_P := "próba perspektywy v0.8.2 – różne zestrzelenia"
 const GROUND_Y := 0.22                # wysokość, na której rozbija się wrak (płyty Przedpola: 0,2 m nad gruntem)
 const FALL_G := 4.0                   # „grawitacja” spadania (m/s²) – mniej niż prawdziwa, żeby upadek trwał ok. 1,4 s
 const FALL_DRAG := 0.7                # wytracanie prędkości poziomej w locie (1/s)
 const WRECK_SMOKE := 2.5              # jak długo dymi wrak na ziemi (s)
 const MAX_FX := 900                   # najwięcej kłębów dymu/ognia naraz
+const DEATH_W := [30, 20, 20, 15, 15]   # szanse zakończeń: rozbicie, dym, wybuch w powietrzu, kawałki, korkociąg
 
 class Wreck:
 	var pos := Vector3.ZERO
@@ -31,6 +34,10 @@ class Wreck:
 	var landed := false
 	var t := 0.0
 	var puff := 0.0
+	var kind := 0                     # 0 rozbicie, 1 dym, 2 (wybuch – bez wraku), 3 kawałek, 4 korkociąg
+	var g := FALL_G
+	var cpos := Vector3.ZERO           # korkociąg: środek spirali
+	var ang := 0.0
 
 class Fx:                             # kłąb dymu, ognia albo odłamek
 	var pos := Vector3.ZERO
@@ -77,6 +84,7 @@ var mm_smoke: MultiMeshInstance3D
 var mm_fire: MultiMeshInstance3D
 var crater_mat: StandardMaterial3D
 var crater_mesh: PlaneMesh
+var last_death := -1
 var _fit_h := -1.0
 var k_scroll := 1.0                   # 1 = płaskie kafle; BL_K = scena 3D z Blendera
 var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazwa -> MeshInstance3D
@@ -364,18 +372,69 @@ func _add_fx(arr: Array[Fx], pos: Vector3, vel: Vector3, life: float, s0: float,
 	arr.append(p)
 
 
-# zestrzelony myśliwiec: punkty i rozbłysk jak dotąd, ale maszyna nie znika – zaczyna spadać
+# zestrzelony myśliwiec: punkty i rozbłysk jak dotąd, ale maszyna nie znika – losowo jedno z kilku zakończeń
 func _kill_fighter(f: Fighter) -> void:
 	super._kill_fighter(f)
 	if w3d == null:
 		return
-	var w := Wreck.new()
-	w.pos = _world(f.pos, 3.5)
+	var kind := last_death
+	while kind == last_death:
+		var r := randf() * 100.0
+		kind = 0
+		while r > DEATH_W[kind]:
+			r -= DEATH_W[kind]
+			kind += 1
+	for a in OS.get_cmdline_user_args():   # test: --death=N wymusza jedno zakończenie
+		if a.begins_with("--death="):
+			kind = int(a.substr(8))
+	last_death = kind
+	var pos := _world(f.pos, 3.5)
 	var v := f.vel.limit_length(900.0)
-	w.vel = Vector3(v.x / 100.0, 0.6, v.y / 100.0 - SCROLL / 100.0 * k_scroll)
-	w.rot = Vector3(0, PI - (f.head - PI / 2), f.roll)
+	var vel := Vector3(v.x / 100.0, 0.6, v.y / 100.0 - SCROLL / 100.0 * k_scroll)
+	var yaw := PI - (f.head - PI / 2)
 	var dir := -1.0 if randf() < 0.5 else 1.0
-	w.spin = Vector3(0.9 + randf() * 0.6, dir * (1.5 + randf() * 2.0), dir * (5.0 + randf() * 4.0))
+	match kind:
+		2:
+			_air_burst(pos, vel)
+		3:
+			var hw := f1_tex.get_width() / 2.0
+			var hh := f1_tex.get_height() / 2.0
+			var ps := F_SIZE / 100.0 / f1_tex.get_width()
+			for q in 4:
+				var qx := float(q % 2)
+				var qz := float(q / 2)
+				var w := _new_wreck(3, pos, vel, Vector3(0, yaw, f.roll))
+				w.spr.region_enabled = true
+				w.spr.region_rect = Rect2(qx * hw, qz * hh, hw, hh)
+				var off := Basis(Vector3.UP, yaw) * Vector3((qx - 0.5) * hw * ps, 0, (qz - 0.5) * hh * ps)
+				w.pos += off
+				w.vel += off.normalized() * randf_range(1.2, 2.2) + Vector3(0, randf_range(0.3, 1.2), 0)
+				w.spin = Vector3(randf_range(-6, 6), randf_range(-8, 8), randf_range(-9, 9))
+				w.g = FALL_G * 1.2
+			for i in 3:
+				_add_fx(fire, pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.2, 0.25, 0.45, Color(1.0, 0.6, 0.2, 0.6))
+		_:
+			var w := _new_wreck(kind, pos, vel, Vector3(0, yaw, f.roll))
+			if kind == 1:
+				w.spin = Vector3(0.35, dir * randf_range(0.3, 0.8), dir * randf_range(0.5, 1.2))
+				w.g = FALL_G * 0.55
+			elif kind == 4:
+				w.cpos = pos
+				w.ang = randf() * TAU
+				w.spin = Vector3(0.5, dir * 6.5, dir * 3.0)
+				w.g = FALL_G * 0.6
+			else:
+				w.spin = Vector3(0.9 + randf() * 0.6, dir * (1.5 + randf() * 2.0), dir * (5.0 + randf() * 4.0))
+			for i in 2:
+				_add_fx(fire, pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.2, 0.25, 0.5, Color(1.0, 0.55, 0.15, 0.6))
+
+
+func _new_wreck(kind: int, pos: Vector3, vel: Vector3, rot: Vector3) -> Wreck:
+	var w := Wreck.new()
+	w.kind = kind
+	w.pos = pos
+	w.vel = vel
+	w.rot = rot
 	var s := Sprite3D.new()
 	s.texture = f1_tex
 	s.axis = Vector3.AXIS_Y
@@ -384,21 +443,61 @@ func _kill_fighter(f: Fighter) -> void:
 	s.double_sided = true
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.position = w.pos
-	s.rotation = w.rot
+	s.position = pos
+	s.rotation = rot
 	w3d.add_child(s)
 	w.spr = s
 	wrecks.append(w)
-	for i in 2:
-		_add_fx(fire, w.pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.2, 0.25, 0.5, Color(1.0, 0.55, 0.15, 0.6))
+	return w
 
 
-# uderzenie w ziemię: kula ognia, iskry, odłamki, słup dymu i ciemna plama pod wrakiem
+# wybuch w powietrzu: krótka kula ognia, iskry i odłamki, które spadają na ziemię; wraku nie ma
+func _air_burst(p: Vector3, vel: Vector3) -> void:
+	for i in 5:
+		_add_fx(fire, p + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2)), vel * 0.3 + Vector3(randf_range(-0.6, 0.6), randf_range(-0.3, 0.6), randf_range(-0.6, 0.6)), randf_range(0.25, 0.4), 0.3, 0.7, Color(1.0, 0.55 + randf() * 0.25, 0.15, 0.65), 0.0, 2.0)
+	for i in 16:
+		var d := Vector3(randf_range(-1, 1), randf_range(-0.5, 1), randf_range(-1, 1)).normalized() * randf_range(2.0, 5.0)
+		_add_fx(fire, p, vel * 0.5 + d, randf_range(0.4, 0.8), 0.09, 0.03, Color(1.0, 0.8, 0.35, 0.9), 6.0, 1.0)
+	for i in 10:
+		var d := Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1)).normalized() * randf_range(1.0, 3.0)
+		_add_fx(smoke, p, vel * 0.5 + d, randf_range(1.0, 1.6), 0.1, 0.07, Color(0.12, 0.1, 0.09, 1.0), 5.0, 0.3)
+	for i in 3:
+		_add_fx(smoke, p, vel * 0.3 + Vector3(randf_range(-0.3, 0.3), 0.2, randf_range(-0.3, 0.3)), randf_range(0.8, 1.2), 0.3, 0.8, Color(0.22, 0.2, 0.19, 0.35), 0.0, 1.0)
+
+
+func _scorch(p: Vector3, size: float) -> MeshInstance3D:
+	var c := MeshInstance3D.new()
+	c.mesh = crater_mesh
+	c.position = Vector3(p.x, GROUND_Y + 0.03, p.z)
+	c.rotation.y = randf() * TAU
+	c.scale = Vector3(size, 1, size)
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w3d.add_child(c)
+	return c
+
+
+# uderzenie w ziemię – zależnie od zakończenia
 func _crash(w: Wreck) -> void:
 	w.landed = true
 	w.t = 0.0
 	w.pos.y = GROUND_Y
 	var p := w.pos
+	w.spr.position = Vector3(p.x, GROUND_Y + 0.06, p.z)
+	w.spr.rotation = Vector3(0, w.rot.y, 0)
+	w.spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if w.kind == 3:
+		w.spr.modulate = Color(0.3, 0.25, 0.22)
+		for i in 2:
+			_add_fx(smoke, p + Vector3(0, 0.1, 0), Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 0.7, 0.15, 0.4, Color(0.35, 0.32, 0.3, 0.35), 0.0, 1.5)
+		return
+	if w.kind == 1:
+		w.spr.modulate = Color(0.32, 0.27, 0.25)
+		w.spr.scale = Vector3(0.95, 1, 0.85)
+		for i in 5:
+			var a := randf() * TAU
+			_add_fx(smoke, p + Vector3(0, 0.1, 0), Vector3(cos(a) * 1.2, 0.3, sin(a) * 1.2), randf_range(0.8, 1.2), 0.2, 0.6, Color(0.4, 0.37, 0.35, 0.35), 0.0, 2.5)
+		w.crater = _scorch(p, 0.55)
+		return
 	for i in 4:
 		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.3, 0.5), 0.3, 0.75, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.6), 0.0, 2.0)
 	for i in 14:
@@ -411,18 +510,9 @@ func _crash(w: Wreck) -> void:
 		_add_fx(smoke, p, Vector3(cos(a) * sp, randf_range(3.0, 6.0), sin(a) * sp), randf_range(0.7, 1.2), 0.12, 0.08, Color(0.12, 0.1, 0.09, 1.0), 10.0, 0.5)
 	for i in 3:
 		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.0, 1.5), 0.4, 0.9, Color(0.2, 0.18, 0.17, 0.4), 0.0, 1.0)
-	var c := MeshInstance3D.new()
-	c.mesh = crater_mesh
-	c.position = Vector3(p.x, GROUND_Y + 0.03, p.z)
-	c.rotation.y = randf() * TAU
-	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	w3d.add_child(c)
-	w.crater = c
-	w.spr.position = Vector3(p.x, GROUND_Y + 0.06, p.z)
-	w.spr.rotation = Vector3(0, w.rot.y, 0)
+	w.crater = _scorch(p, 1.0)
 	w.spr.scale = Vector3(0.95, 1, 0.8)
 	w.spr.modulate = Color(0.2, 0.17, 0.15)
-	w.spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _update_wrecks(dt: float) -> void:
@@ -431,32 +521,48 @@ func _update_wrecks(dt: float) -> void:
 	for w in wrecks:
 		w.t += dt
 		if not w.landed:
-			w.vel.y -= FALL_G * dt
+			w.vel.y -= w.g * dt
 			w.vel.x *= exp(-FALL_DRAG * dt)
 			w.vel.z *= exp(-FALL_DRAG * dt)
-			w.pos += w.vel * dt
 			w.rot += w.spin * dt
 			w.rot.x = min(w.rot.x, 1.1)
+			if w.kind == 4:
+				w.cpos += w.vel * dt
+				w.ang += w.spin.y * dt
+				var r: float = min(0.7, w.t * 0.6)
+				w.pos = w.cpos + Vector3(cos(w.ang) * r, 0, sin(w.ang) * r)
+				w.rot.y = -w.ang
+			else:
+				w.pos += w.vel * dt
 			w.spr.position = w.pos
 			w.spr.rotation = w.rot
 			w.spr.modulate = Color.WHITE.lerp(Color(0.45, 0.33, 0.28), clamp(w.t / 1.2, 0.0, 1.0))
 			w.puff -= dt
 			while w.puff <= 0:
-				w.puff += 0.07
 				var j := Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
-				_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(0.7, 1.0), 0.12, 0.4, Color(0.22, 0.2, 0.2, 0.4), 0.0, 0.0)
-				_add_fx(fire, w.pos + j, w.vel * 0.3, 0.15, 0.16, 0.05, Color(1.0, 0.55, 0.15, 0.7))
+				match w.kind:
+					1:
+						w.puff += 0.06
+						_add_fx(smoke, w.pos + j, Vector3(0, 0.25, 0), randf_range(1.0, 1.4), 0.1, 0.45, Color(0.45, 0.43, 0.42, 0.35), 0.0, 0.0)
+					3:
+						w.puff += 0.1
+						_add_fx(smoke, w.pos + j, Vector3(0, 0.2, 0), randf_range(0.5, 0.7), 0.06, 0.2, Color(0.2, 0.18, 0.18, 0.4), 0.0, 0.0)
+					_:
+						w.puff += 0.07
+						_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(0.7, 1.0), 0.12, 0.4, Color(0.22, 0.2, 0.2, 0.4), 0.0, 0.0)
+						_add_fx(fire, w.pos + j, w.vel * 0.3, 0.15, 0.16, 0.05, Color(1.0, 0.55, 0.15, 0.7))
 			if w.pos.y <= GROUND_Y:
 				_crash(w)
-		else:
-			var k: float = clamp(1.0 - w.t / WRECK_SMOKE, 0.0, 1.0)
+		elif w.kind != 3:
+			var dur := WRECK_SMOKE * (0.6 if w.kind == 1 else 1.0)
+			var k: float = clamp(1.0 - w.t / dur, 0.0, 1.0)
 			w.puff -= dt
 			while w.puff <= 0:
 				w.puff += 0.25
 				var j := Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.25, 0.25))
 				if k > 0:
 					_add_fx(smoke, w.pos + j, Vector3(0.15, 0.7 + k * 0.5, 0.0), randf_range(1.0, 1.4), 0.15, 0.4 + k * 0.3, Color(0.17, 0.16, 0.16, 0.3 * k + 0.05), 0.0, 0.0)
-				if k > 0.6:
+				if k > 0.6 and w.kind != 1:
 					_add_fx(fire, w.pos + j, Vector3(0, 0.6, 0), 0.3, 0.15 * k, 0.05, Color(1.0, 0.5, 0.12, 0.6))
 		if w.pos.z > gone_z:
 			w.spr.queue_free()
