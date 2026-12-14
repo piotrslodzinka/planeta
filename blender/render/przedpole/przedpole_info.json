@@ -1,14 +1,8 @@
 {
- "tiles": 8,
- "px_per_m": 200,
- "cam_tilt_deg": 20.0,
- "tile_ground_m": 19.1552,
- "ground_layer": true,
- "height_map": true,
- "height_range": [
-  -0.3,
-  3.5
- ],
+ "version": "v16",
+ "chunks": 9,
+ "chunk_len_m": 19.0,
+ "zone_len_m": 151.2,
  "structures": [
   {
    "type": "pipes",
@@ -909,9 +903,9 @@
  ],
  "lamps": 4,
  "road_marks": {
+  "speed": 8,
   "hatch": 13,
-  "arrow": 8,
-  "speed": 8
+  "arrow": 8
  },
  "facilities": [
   {

@@ -59,3 +59,4 @@ v0.4 (2026-12-14): zamiast płaskich kafli prawdziwa scena 3D z Blendera – skr
 - w grze: shader `baked.gdshader` – kolor z tekstury, Godot dokłada tylko cienie na żywo (statek, myśliwce, obiekty do zniszczenia).
 Pliki sceny (`assets/przedpole/`) nie trafiają do repozytorium (duże, odtwarzalne skryptem); bez nich gra pokazuje płaskie kafle jak w v0.3.
 Test na scenie próbnej (wypalanie w niskiej jakości, 3 min): komputer i emulator 60 FPS, cienie statku i myśliwców na płytach działają.
+Pełne wypalenie u użytkownika (2026-12-14, Blender 5.0, ok. 15 min): czyste światło bez szumu, na komputerze 60 FPS; APK z pełną sceną ok. 96 MB (tekstury w dwóch formatach dla różnych telefonów).
