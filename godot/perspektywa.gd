@@ -1,25 +1,28 @@
 extends "res://main.gd"
-# PLANETA – próba perspektywy (v0.1): te same zasady gry co main.gd, ale świat w 3D:
-# obecne płaskie kafle Przedpola leżą na ziemi, kamera leci za graczem pochylona ok. 50°,
+# PLANETA – próba perspektywy (v0.2): te same zasady gry co main.gd, ale świat w 3D:
+# obecne płaskie kafle Przedpola leżą na ziemi, kamera leci za graczem pochylona ok. 62°,
 # statek i myśliwce lecą 3,5 m nad gruntem, cienie rzuca słońce (kierunek jak w renderze v15).
+# v0.2: pole gry dopasowane do kadru – od dołu ekranu do paska wyniku (wcześniej tylko dolna połowa).
 # Ściany obiektów są jeszcze płaskie (to tylko obrazek na ziemi) – docelowo scena 3D z Blendera.
 
-const VERSION_P := "próba perspektywy v0.1"
-const LH := 1600.0                    # długość pola gry w jednostkach gry (16 m)
+const VERSION_P := "próba perspektywy v0.2"
 const TILE_M := 18.0
-const CAM_PITCH := 56.0               # pochylenie kamery od poziomu (stopnie)
+const CAM_PITCH := 62.0               # pochylenie kamery od poziomu (stopnie); v0.1: 56
 const CAM_HEIGHT := 19.0              # wysokość kamery nad gruntem (m)
-const CAM_BACK := 1.1                 # kamera za dolną krawędzią pola gry (m)
-const CAM_FOV := 32.0                # kąt widzenia w poziomie (stopnie)
+const CAM_FOV := 32.0                 # kąt widzenia w poziomie (stopnie)
+const PLAY_TOP := 0.07                # górna krawędź pola gry (ułamek wysokości ekranu, pod paskiem wyniku)
+const PLAY_BOTTOM := 0.99             # dolna krawędź pola gry
 
 var rig: Node3D
 var cam: Camera3D
+var near_z := 0.0                     # dolna krawędź pola gry względem kamery (m, oś z)
 var ship_mi: MeshInstance3D
 var fspr: Array[Sprite3D] = []
 var mm_shots: MultiMeshInstance3D
 var mm_eshots: MultiMeshInstance3D
 var mm_parts: MultiMeshInstance3D
 var overlay: Node2D
+var _fit_h := -1.0
 
 
 func _ready() -> void:
@@ -32,30 +35,44 @@ func _ready() -> void:
 	overlay = Node2D.new()
 	overlay.draw.connect(_draw_overlay)
 	cl.add_child(overlay)
+	_resize()
+	ship = Vector2(W / 2, H * 0.84)
+	target = ship
 
 
+# pole gry = to, co kamera widzi na wysokości lotu, od dołu ekranu do paska wyniku
 func _resize() -> void:
-	H = LH
+	var vh := get_viewport_rect().size.y
+	if cam == null:
+		H = 1600.0
+		return
+	if abs(vh - _fit_h) < 0.5:
+		return
+	_fit_h = vh
+	var zn := _hit(Vector2(W / 2, vh * PLAY_BOTTOM)).z - rig.position.z
+	var zf := _hit(Vector2(W / 2, vh * PLAY_TOP)).z - rig.position.z
+	near_z = zn
+	H = (zn - zf) * 100.0
+
+
+func _hit(p: Vector2) -> Vector3:
+	var o := cam.project_ray_origin(p)
+	var d := cam.project_ray_normal(p)
+	if abs(d.y) < 0.001:
+		return o
+	return o + d * ((3.5 - o.y) / d.y)
 
 
 # punkt ekranu -> punkt na płaszczyźnie lotu (3,5 m) -> współrzędne gry
 func _to_logic(p: Vector2) -> Vector2:
 	if cam == null:
 		return p
-	var o := cam.project_ray_origin(p)
-	var d := cam.project_ray_normal(p)
-	if abs(d.y) < 0.001:
-		return ship
-	var w := o + d * ((ALT_M() - o.y) / d.y)
-	return Vector2((w.x + 4.5) * 100.0, H + scroll + w.z * 100.0)
-
-
-func ALT_M() -> float:
-	return 3.5
+	var w := _hit(p)
+	return Vector2((w.x + 4.5) * 100.0, H - (rig.position.z + near_z - w.z) * 100.0)
 
 
 func _world(p: Vector2, y: float) -> Vector3:
-	return Vector3(p.x / 100.0 - 4.5, y, -(scroll + H - p.y) / 100.0)
+	return Vector3(p.x / 100.0 - 4.5, y, -scroll / 100.0 + near_z - (H - p.y) / 100.0)
 
 
 func _tex_mat(tex: Texture2D, tint: Color) -> StandardMaterial3D:
@@ -103,8 +120,8 @@ func _build_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 45.0
-	# kafle Przedpola (dwa okrążenia, żeby w oddali nie kończyła się ziemia) i grunt pod nimi
-	for lap in 2:
+	# kafle Przedpola (trzy okrążenia: przed startem i w oddali też jest teren) i grunt pod nimi
+	for lap in range(-1, 2):
 		for i in NT:
 			var mi := MeshInstance3D.new()
 			var pm := PlaneMesh.new()
@@ -115,13 +132,13 @@ func _build_world() -> void:
 			w3.add_child(mi)
 	var g := MeshInstance3D.new()
 	var gm := PlaneMesh.new()
-	gm.size = Vector2(72.0, 2 * NT * TILE_M + 60.0)
+	gm.size = Vector2(72.0, 3 * NT * TILE_M + 60.0)
 	g.mesh = gm
 	var gmat := _tex_mat(ground_tex, Color(0.55, 0.55, 0.55))
 	gmat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	gmat.uv1_scale = Vector3(72.0 / 9.0, gm.size.y / TILE_M, 1)
 	g.material_override = gmat
-	g.position = Vector3(0, -0.3, -gm.size.y / 2 + 30.0)
+	g.position = Vector3(0, -0.3, -gm.size.y / 2 + 30.0 + NT * TILE_M)
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w3.add_child(g)
 	# kamera na „wózku” jadącym razem z przewijaniem
@@ -131,7 +148,7 @@ func _build_world() -> void:
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = CAM_FOV
 	cam.far = 200.0
-	cam.position = Vector3(0, CAM_HEIGHT, CAM_BACK)
+	cam.position = Vector3(0, CAM_HEIGHT, 0)
 	cam.rotation_degrees = Vector3(-CAM_PITCH, 0, 0)
 	rig.add_child(cam)
 	cam.current = true

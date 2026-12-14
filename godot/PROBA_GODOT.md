@@ -48,3 +48,5 @@ Android (emulator Medium Phone API 35 z kartą graficzną komputera): gra dział
 
 Osobna aplikacja `PLANETA perspektywa` (`build\planeta_perspektywa.apk`, instaluje się obok pierwszej próby). Scena `perspektywa.tscn` / `perspektywa.gd` – te same zasady gry, ale świat w 3D: obecne kafle leżą na ziemi, kamera 19 m nad gruntem pochylona 56° (kąt widzenia 32°), statek i myśliwce 3,5 m nad gruntem, cienie ze słońca (kierunek jak w renderze v15). Ściany obiektów są jeszcze płaskie – docelowo scena 3D z Blendera z oświetleniem zapisanym w teksturach. Na komputerze: `Godot ... --path godot -- --persp`. Emulator: 60 FPS, cienie działają (zrzut `zrzut_perspektywa.png`).
 
+
+v0.2 (2026-12-14, uwagi użytkownika: kąt trochę wyższy, gra działa tylko na połowie ekranu): kamera pochylona 62°; pole gry liczone z kadru – od dołu ekranu do paska wyniku (szyk eskadry u góry ekranu, statek na dole).
