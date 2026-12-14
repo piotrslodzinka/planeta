@@ -34,6 +34,7 @@ class Fighter:
 	var roll := 0.0
 	var shot := false
 	var out := false
+	var vel := Vector2.ZERO          # prędkość na ekranie (jedn./s) – perspektywa: lot zestrzelonego myśliwca
 
 class Part:
 	var pos := Vector2.ZERO
@@ -259,13 +260,15 @@ func _process(dt: float) -> void:
 # test: godot --path . -- --shot=<folder>  → zrzuty ekranu w kilku chwilach gry, potem wyjście
 var _shot_dir := ""
 var _shot_i := 0
-const SHOT_TIMES := [3.0, 6.0, 9.0, 14.0]
+var SHOT_TIMES := [3.0, 6.0, 9.0, 14.0]   # --times=a,b,c zmienia chwile zrzutów
 func _test_shots() -> void:
 	if _shot_dir == "":
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--shot="):
 				_shot_dir = a.substr(7)
 				inv = 999.0
+			if a.begins_with("--times="):
+				SHOT_TIMES = Array(a.substr(8).split(",")).map(func(x): return float(x))
 		if _shot_dir == "":
 			_shot_dir = "-"
 	if _shot_dir == "-" or _shot_i >= SHOT_TIMES.size():
@@ -410,6 +413,7 @@ func _update_squad(dt: float) -> void:
 					f.st = "form"
 		var mv := f.pos - f.prev
 		f.prev = f.pos
+		f.vel = mv / max(dt, 0.001)
 		var want := PI / 2 if (f.st == "form" or mv.length() < 0.3) else mv.angle()
 		f.head = lerp_angle(f.head, want, min(1.0, dt * 8.0))
 		if alive and f.t >= 0 and f.pos.distance_to(ship) < 45:

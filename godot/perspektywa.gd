@@ -11,8 +11,38 @@ extends "res://main.gd"
 #       kierunku, niebo city.exr jako światło otoczenia i odbicia, tonowanie AgX jak w Blenderze. v0.5 zostaje bez zmian.
 # v0.7: statek gracza = model 3D z Blendera (skrypt planeta_mysliwiec_v1.py, assets/mysliwiec/mysliwiec.glb) zamiast trójkąta;
 #       oświetla go słońce gry i rzuca prawdziwy cień; gdy modelu brak – trójkąt jak dotąd.
+# v0.8: zestrzelony myśliwiec nie znika – koziołkuje, ciągnie dym i ogień, spada na ziemię, wybucha i zostaje
+#       wrak z wypaloną plamą, który dymi i odjeżdża razem z mapą.
 
-const VERSION_P := "próba perspektywy v0.7.1 – myśliwiec v2"
+const VERSION_P := "próba perspektywy v0.8 – spadające myśliwce"
+const GROUND_Y := 0.22                # wysokość, na której rozbija się wrak (płyty Przedpola: 0,2 m nad gruntem)
+const FALL_G := 4.0                   # „grawitacja” spadania (m/s²) – mniej niż prawdziwa, żeby upadek trwał ok. 1,4 s
+const FALL_DRAG := 0.7                # wytracanie prędkości poziomej w locie (1/s)
+const WRECK_SMOKE := 4.5              # jak długo dymi wrak na ziemi (s)
+const MAX_FX := 900                   # najwięcej kłębów dymu/ognia naraz
+
+class Wreck:
+	var pos := Vector3.ZERO
+	var vel := Vector3.ZERO
+	var rot := Vector3.ZERO
+	var spin := Vector3.ZERO
+	var spr: Sprite3D
+	var crater: MeshInstance3D
+	var landed := false
+	var t := 0.0
+	var puff := 0.0
+
+class Fx:                             # kłąb dymu, ognia albo odłamek
+	var pos := Vector3.ZERO
+	var vel := Vector3.ZERO
+	var t := 0.0
+	var life := 1.0
+	var s0 := 0.2
+	var s1 := 0.6
+	var col := Color.WHITE
+	var g := 0.0
+	var drag := 0.0
+
 const SHIP_3D := "res://assets/mysliwiec/mysliwiec.glb"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
@@ -39,6 +69,14 @@ var mm_shots: MultiMeshInstance3D
 var mm_eshots: MultiMeshInstance3D
 var mm_parts: MultiMeshInstance3D
 var overlay: Node2D
+var w3d: Node3D
+var wrecks: Array[Wreck] = []
+var smoke: Array[Fx] = []
+var fire: Array[Fx] = []
+var mm_smoke: MultiMeshInstance3D
+var mm_fire: MultiMeshInstance3D
+var crater_mat: StandardMaterial3D
+var crater_mesh: PlaneMesh
 var _fit_h := -1.0
 var k_scroll := 1.0                   # 1 = płaskie kafle; BL_K = scena 3D z Blendera
 var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazwa -> MeshInstance3D
@@ -249,6 +287,213 @@ func _build_world() -> void:
 	mm_eshots = _mm(SphereMesh.new(), Vector3(0.16, 0.16, 0.16), Color("ffe11a"), w3)
 	mm_parts = _mm(BoxMesh.new(), Vector3(0.06, 0.06, 0.06), Color.WHITE, w3)
 	mm_parts.multimesh.use_colors = true
+	w3d = w3
+	_build_fx()
+
+
+# v0.8: kłęby dymu (półprzezroczyste) i ognia (świecące, dodawane) jako kwadraty zwrócone do kamery; plama po wraku
+func _build_fx() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.45, Color(1, 1, 1, 0.75))
+	var puff := GradientTexture2D.new()
+	puff.gradient = g
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(0.5, 0.0)
+	puff.width = 64
+	puff.height = 64
+	mm_smoke = _puff_mm(puff, false)
+	mm_fire = _puff_mm(puff, true)
+	mm_fire.multimesh.mesh.material.render_priority = 1
+	var cg := Gradient.new()
+	cg.set_color(0, Color(0.05, 0.04, 0.035, 0.9))
+	cg.set_color(1, Color(0.05, 0.04, 0.035, 0.0))
+	cg.add_point(0.55, Color(0.08, 0.06, 0.05, 0.6))
+	var ct := GradientTexture2D.new()
+	ct.gradient = cg
+	ct.fill = GradientTexture2D.FILL_RADIAL
+	ct.fill_from = Vector2(0.5, 0.5)
+	ct.fill_to = Vector2(0.5, 0.0)
+	crater_mat = StandardMaterial3D.new()
+	crater_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	crater_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	crater_mat.albedo_texture = ct
+	crater_mesh = PlaneMesh.new()
+	crater_mesh.size = Vector2(1.6, 1.6)
+	crater_mesh.material = crater_mat
+
+
+func _puff_mm(tex: Texture2D, add: bool) -> MultiMeshInstance3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
+	m.albedo_texture = tex
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	q.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = q
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 1000.0
+	w3d.add_child(mi)
+	return mi
+
+
+func _add_fx(arr: Array[Fx], pos: Vector3, vel: Vector3, life: float, s0: float, s1: float, col: Color, g := 0.0, drag := 0.0) -> void:
+	if smoke.size() + fire.size() >= MAX_FX:
+		return
+	var p := Fx.new()
+	p.pos = pos
+	p.vel = vel
+	p.life = life
+	p.s0 = s0
+	p.s1 = s1
+	p.col = col
+	p.g = g
+	p.drag = drag
+	arr.append(p)
+
+
+# zestrzelony myśliwiec: punkty i rozbłysk jak dotąd, ale maszyna nie znika – zaczyna spadać
+func _kill_fighter(f: Fighter) -> void:
+	super._kill_fighter(f)
+	if w3d == null:
+		return
+	var w := Wreck.new()
+	w.pos = _world(f.pos, 3.5)
+	var v := f.vel.limit_length(900.0)
+	w.vel = Vector3(v.x / 100.0, 0.6, v.y / 100.0 - SCROLL / 100.0 * k_scroll)
+	w.rot = Vector3(0, PI - (f.head - PI / 2), f.roll)
+	var dir := -1.0 if randf() < 0.5 else 1.0
+	w.spin = Vector3(0.9 + randf() * 0.6, dir * (1.5 + randf() * 2.0), dir * (5.0 + randf() * 4.0))
+	var s := Sprite3D.new()
+	s.texture = f1_tex
+	s.axis = Vector3.AXIS_Y
+	s.pixel_size = F_SIZE / 100.0 / f1_tex.get_width()
+	s.shaded = false
+	s.double_sided = true
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.position = w.pos
+	s.rotation = w.rot
+	w3d.add_child(s)
+	w.spr = s
+	wrecks.append(w)
+	for i in 6:
+		_add_fx(fire, w.pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.3, 0.5, 1.1, Color(1.0, 0.55, 0.15, 0.9))
+
+
+# uderzenie w ziemię: kula ognia, iskry, odłamki, słup dymu i ciemna plama pod wrakiem
+func _crash(w: Wreck) -> void:
+	w.landed = true
+	w.t = 0.0
+	w.pos.y = GROUND_Y
+	var p := w.pos
+	for i in 10:
+		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.45, 0.8), 0.6, 1.7, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.95), 0.0, 2.0)
+	for i in 28:
+		var a := randf() * TAU
+		var sp := randf_range(2.0, 5.5)
+		_add_fx(fire, p, Vector3(cos(a) * sp, randf_range(2.5, 6.0), sin(a) * sp), randf_range(0.5, 1.0), 0.16, 0.05, Color(1.0, 0.8, 0.35, 1.0), 9.0, 0.8)
+	for i in 14:
+		var a := randf() * TAU
+		var sp := randf_range(1.5, 4.0)
+		_add_fx(smoke, p, Vector3(cos(a) * sp, randf_range(3.0, 6.0), sin(a) * sp), randf_range(0.7, 1.2), 0.12, 0.08, Color(0.12, 0.1, 0.09, 1.0), 10.0, 0.5)
+	for i in 8:
+		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.4, 2.2), 0.7, 2.0, Color(0.2, 0.18, 0.17, 0.75), 0.0, 1.0)
+	var c := MeshInstance3D.new()
+	c.mesh = crater_mesh
+	c.position = Vector3(p.x, GROUND_Y + 0.03, p.z)
+	c.rotation.y = randf() * TAU
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w3d.add_child(c)
+	w.crater = c
+	w.spr.position = Vector3(p.x, GROUND_Y + 0.06, p.z)
+	w.spr.rotation = Vector3(0, w.rot.y, 0)
+	w.spr.scale = Vector3(0.95, 1, 0.8)
+	w.spr.modulate = Color(0.2, 0.17, 0.15)
+	w.spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _update_wrecks(dt: float) -> void:
+	var keep: Array[Wreck] = []
+	var gone_z := rig.position.z + near_z + 6.0
+	for w in wrecks:
+		w.t += dt
+		if not w.landed:
+			w.vel.y -= FALL_G * dt
+			w.vel.x *= exp(-FALL_DRAG * dt)
+			w.vel.z *= exp(-FALL_DRAG * dt)
+			w.pos += w.vel * dt
+			w.rot += w.spin * dt
+			w.rot.x = min(w.rot.x, 1.1)
+			w.spr.position = w.pos
+			w.spr.rotation = w.rot
+			w.spr.modulate = Color.WHITE.lerp(Color(0.45, 0.33, 0.28), clamp(w.t / 1.2, 0.0, 1.0))
+			w.puff -= dt
+			while w.puff <= 0:
+				w.puff += 0.025
+				var j := Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
+				_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(1.2, 1.8), 0.22, 0.9, Color(0.22, 0.2, 0.2, 0.7), 0.0, 0.0)
+				_add_fx(fire, w.pos + j, w.vel * 0.3, 0.22, 0.32, 0.08, Color(1.0, 0.55, 0.15, 0.9))
+			if w.pos.y <= GROUND_Y:
+				_crash(w)
+		else:
+			var k: float = clamp(1.0 - w.t / WRECK_SMOKE, 0.0, 1.0)
+			w.puff -= dt
+			while w.puff <= 0:
+				w.puff += 0.09
+				var j := Vector3(randf_range(-0.25, 0.25), 0.1, randf_range(-0.25, 0.25))
+				if k > 0:
+					_add_fx(smoke, w.pos + j, Vector3(0.15, 0.7 + k * 0.5, 0.0), randf_range(1.6, 2.4), 0.3, 1.1 + k * 0.6, Color(0.17, 0.16, 0.16, 0.55 * k + 0.1), 0.0, 0.0)
+				if k > 0.5:
+					_add_fx(fire, w.pos + j, Vector3(0, 0.6, 0), 0.3, 0.35 * k, 0.1, Color(1.0, 0.5, 0.12, 0.8))
+		if w.pos.z > gone_z:
+			w.spr.queue_free()
+			if w.crater:
+				w.crater.queue_free()
+		else:
+			keep.append(w)
+	wrecks = keep
+	_step_fx(smoke, mm_smoke.multimesh, dt)
+	_step_fx(fire, mm_fire.multimesh, dt)
+
+
+func _step_fx(arr: Array[Fx], mm: MultiMesh, dt: float) -> void:
+	var i := 0
+	while i < arr.size():
+		var p := arr[i]
+		p.t += dt
+		if p.t >= p.life:
+			arr[i] = arr[arr.size() - 1]
+			arr.pop_back()
+			continue
+		p.vel.y -= p.g * dt
+		p.vel *= exp(-p.drag * dt)
+		p.pos += p.vel * dt
+		if p.g > 0 and p.pos.y < GROUND_Y:
+			p.pos.y = GROUND_Y
+			p.vel = Vector3.ZERO
+		i += 1
+	mm.instance_count = arr.size()
+	for j in arr.size():
+		var p := arr[j]
+		var u := p.t / p.life
+		var s := lerpf(p.s0, p.s1, sqrt(u))
+		mm.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(s, s, s)), p.pos))
+		var c := p.col
+		c.a *= 1.0 - u * u
+		mm.set_instance_color(j, c)
 
 
 # materiały sceny 3D: tekstura z wypalonym światłem; plansza (ST_) przyjmuje cienie na żywo, obiekty DS_ je rzucają
@@ -361,6 +606,7 @@ func _process(dt: float) -> void:
 		var c: Color = parts[i].col
 		c.a = clamp(parts[i].t * 2.0, 0.0, 1.0)
 		pm.set_instance_color(i, c)
+	_update_wrecks(min(dt, 0.05))
 	overlay.queue_redraw()
 
 
