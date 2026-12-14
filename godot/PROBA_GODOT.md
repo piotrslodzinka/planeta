@@ -43,3 +43,8 @@ Mała próba, czy przenieść grę z HTML do silnika Godot. Wersja HTML (`PLANET
 Uruchomione na tym komputerze (Godot 4.8, karta NVIDIA RTX 2060): 60 FPS, kafle, grunt, eskadra, strzelanie, bonus i cienie działają; cień przesuwa się zależnie od wysokości terenu (na lądowiskach i kontenerach bliżej statku).
 
 Android (emulator Medium Phone API 35 z kartą graficzną komputera): gra działa, 60 FPS, cienie statków widoczne (zrzut `godot/zrzut_android.png`). Emulator nie zastąpi telefonu – płynność i sterowanie palcem trzeba sprawdzić na prawdziwym urządzeniu.
+
+## Próba perspektywy (2026-12-14)
+
+Osobna aplikacja `PLANETA perspektywa` (`build\planeta_perspektywa.apk`, instaluje się obok pierwszej próby). Scena `perspektywa.tscn` / `perspektywa.gd` – te same zasady gry, ale świat w 3D: obecne kafle leżą na ziemi, kamera 19 m nad gruntem pochylona 56° (kąt widzenia 32°), statek i myśliwce 3,5 m nad gruntem, cienie ze słońca (kierunek jak w renderze v15). Ściany obiektów są jeszcze płaskie – docelowo scena 3D z Blendera z oświetleniem zapisanym w teksturach. Na komputerze: `Godot ... --path godot -- --persp`. Emulator: 60 FPS, cienie działają (zrzut `zrzut_perspektywa.png`).
+

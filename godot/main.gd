@@ -93,6 +93,9 @@ var fshot_t := 4.0
 
 
 func _ready() -> void:
+	if scene_file_path == "res://main.tscn" and (OS.has_feature("perspektywa") or "--persp" in OS.get_cmdline_user_args()):
+		get_tree().change_scene_to_file.call_deferred("res://perspektywa.tscn")   # próba perspektywy (osobny APK)
+		return
 	for i in NT:
 		tiles.append(load("res://assets/pp%02d.webp" % (i + 1)))
 	ground_tex = load("res://assets/ppg.webp")
@@ -198,6 +201,10 @@ func _restart() -> void:
 
 
 # ---------- sterowanie: palec – przeciąganie (statek z przesunięciem), mysz – statek za kursorem, klawisze – strzałki/WASD ----------
+func _to_logic(p: Vector2) -> Vector2:   # punkt ekranu -> współrzędne gry (w perspektywie nadpisane)
+	return p
+
+
 func _input(e: InputEvent) -> void:
 	e = make_input_local(e)
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -206,14 +213,14 @@ func _input(e: InputEvent) -> void:
 				_restart()
 				return
 			dragging = true
-			drag_off = ship - e.position
+			drag_off = ship - _to_logic(e.position)
 		else:
 			dragging = false
 	elif e is InputEventMouseMotion:
 		if dragging:
-			target = e.position + drag_off
+			target = _to_logic(e.position) + drag_off
 		elif not DisplayServer.is_touchscreen_available():
-			target = e.position
+			target = _to_logic(e.position)
 	elif e is InputEventKey and e.pressed and over and e.keycode in [KEY_ENTER, KEY_SPACE]:
 		_restart()
 
