@@ -9,8 +9,11 @@ extends "res://main.gd"
 # v0.6 (próba, osobna aplikacja „PLANETA światło”, cecha eksportu „swiatlo” albo --live): światło na żywo jak w Blenderze –
 #       scena z Blendera v18 bez wypalonego światła (assets/przedpole_live: kolor, ORM, nierówności); słońce w tym samym
 #       kierunku, niebo city.exr jako światło otoczenia i odbicia, tonowanie AgX jak w Blenderze. v0.5 zostaje bez zmian.
+# v0.7: statek gracza = model 3D z Blendera (skrypt planeta_mysliwiec_v1.py, assets/mysliwiec/mysliwiec.glb) zamiast trójkąta;
+#       oświetla go słońce gry i rzuca prawdziwy cień; gdy modelu brak – trójkąt jak dotąd.
 
-const VERSION_P := "próba perspektywy v0.5 – połysk i nierówności"
+const VERSION_P := "próba perspektywy v0.7 – nowy myśliwiec"
+const SHIP_3D := "res://assets/mysliwiec/mysliwiec.glb"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
 const SCENE_LIVE := "res://assets/przedpole_live/przedpole.glb"   # v0.6: scena bez wypalonego światła
@@ -30,7 +33,7 @@ const PLAY_BOTTOM := 0.99             # dolna krawędź pola gry
 var rig: Node3D
 var cam: Camera3D
 var near_z := 0.0                     # dolna krawędź pola gry względem kamery (m, oś z)
-var ship_mi: MeshInstance3D
+var ship_mi: Node3D
 var fspr: Array[Sprite3D] = []
 var mm_shots: MultiMeshInstance3D
 var mm_eshots: MultiMeshInstance3D
@@ -221,9 +224,13 @@ func _build_world() -> void:
 			[Vector3(0, 0, -0.35), right], [Vector3(0.39, 0, 0.35), right], [Vector3(0, 0, 0.35), right]]:
 		st.set_color(v[1])
 		st.add_vertex(v[0])
-	ship_mi = MeshInstance3D.new()
-	ship_mi.mesh = st.commit()
-	ship_mi.material_override = _flat_mat(Color.WHITE)
+	if ResourceLoader.exists(SHIP_3D):
+		ship_mi = (load(SHIP_3D) as PackedScene).instantiate()
+	else:
+		var tri := MeshInstance3D.new()
+		tri.mesh = st.commit()
+		tri.material_override = _flat_mat(Color.WHITE)
+		ship_mi = tri
 	w3.add_child(ship_mi)
 	# myśliwce: grafika f1 leżąca płasko (jak z góry), rzuca cień
 	for i in 12:
