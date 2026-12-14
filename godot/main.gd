@@ -62,6 +62,7 @@ var hud: Label
 
 var H := 1600.0
 var scroll := 0.0
+var skip_2d := false               # perspektywa ze sceną 3D: płaskie kafle i mapy wysokości niepotrzebne (mniejszy APK)
 var game_t := 0.0
 var score := 0
 var lives := 3
@@ -97,7 +98,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://perspektywa.tscn")   # próba perspektywy (osobny APK)
 		return
 	for i in NT:
-		tiles.append(load("res://assets/pp%02d.webp" % (i + 1)))
+		if not skip_2d:
+			tiles.append(load("res://assets/pp%02d.webp" % (i + 1)))
 	ground_tex = load("res://assets/ppg.webp")
 	f1_tex = load("res://assets/f1.png")
 	font = ThemeDB.fallback_font
@@ -111,7 +113,8 @@ func _ready() -> void:
 	obj_sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var om := ShaderMaterial.new()
 	om.shader = load("res://obj_shadow.gdshader")
-	om.set_shader_parameter("hmap", _build_heightmap())
+	if not skip_2d:
+		om.set_shader_parameter("hmap", _build_heightmap())
 	obj_sh.material = om
 	add_child(obj_sh)
 	L_haze = _layer(_draw_haze)

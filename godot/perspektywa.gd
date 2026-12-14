@@ -33,6 +33,7 @@ var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazw
 
 
 func _ready() -> void:
+	skip_2d = ResourceLoader.exists(SCENE_3D)
 	super._ready()
 	for n in [L_ground, L_plsh, L_plates, obj_sh, L_haze, L_act]:
 		n.visible = false
