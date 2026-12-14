@@ -19,6 +19,7 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
     - Założenia: renderer „Compatibility” (najszersza zgodność z telefonami), ekran 900 jednostek szerokości, wysokość dopasowana do telefonu; Przedpole zapętlone; bez menu, pauzy i dźwięku. Kafle skopiowane do `godot/assets`.
     - Test na komputerze: 60 FPS, wszystko działa (zrzut `godot/zrzut_proby.png`).
     - APK (decyzja użytkownika: test na telefonie): `godot/build/planeta_proba.apk`, klucz debug, tylko ARM 64-bit. Pierwsza wersja cienia (maska w osobnym buforze) nie działała na Androidzie – zamiana na sylwetki liczone wprost w shaderze (do 12 myśliwców + statek). Test na emulatorze: 60 FPS, cienie działają.
+    - Test użytkownika na telefonie (2026-12-14): gra działa bardzo płynnie, 60 FPS.
     - `godot/build/` (APK) poza repozytorium – za duży, odtwarzalny z projektu.
 2. **Przeniesienie do folderu i repozytorium PLANETA (2026-12-14):**
     - Gra (`index.html` v0.1.0 + `sm/`) skopiowana z podglądu roboczego „PLANETA – podgląd roboczy” (pliki zgodne co do bajtu); `music/`, `music.mp3`, `apple-touch-icon.png` z `GALAXY/prototyp` (identyczne z podglądem).
