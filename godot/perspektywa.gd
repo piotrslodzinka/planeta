@@ -10,6 +10,7 @@ extends "res://main.gd"
 const VERSION_P := "próba perspektywy v0.4 – scena 3D z Blendera"
 const TILE_M := 18.0
 const SCENE_3D := "res://assets/przedpole/przedpole.glb"
+const SKY_TEX := preload("res://assets/sky_city.hdr")   # niebo do odbić – ten sam obraz co w Blenderze (city.exr z Blendera, CC0, odbarwione jak w v15)
 const BL_K := 1.0 / 0.9396926     # metry gruntu w Blenderze na metr przewijania (kafel 18 m = 19,16 m gruntu)
 const CAM_PITCH := 72.0               # pochylenie kamery od poziomu (stopnie); v0.2: 62, v0.1: 56
 const CAM_HEIGHT := 25.0              # wysokość kamery nad gruntem (m)
@@ -216,6 +217,13 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 			m.shader = preload("res://baked.gdshader")
 			m.set_shader_parameter("tex", tex)
 			m.set_shader_parameter("receive", not ds)
+			# v0.5: mapa materiału obok tekstury (przedpole_ST_01_mat.png) – połysk i odbicia na żywo
+			if tex and not "--nomat" in OS.get_cmdline_user_args():
+				var mp := tex.resource_path.get_base_dir() + "/" + tex.resource_path.get_file().get_basename().trim_prefix("przedpole_") + "_mat.png"
+				if ResourceLoader.exists(mp):
+					m.set_shader_parameter("mat_tex", load(mp))
+					m.set_shader_parameter("sky", SKY_TEX)
+					m.set_shader_parameter("use_mat", true)
 			cache[key] = m
 		mi.material_override = cache[key]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ds else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

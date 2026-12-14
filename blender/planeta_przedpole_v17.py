@@ -1,11 +1,27 @@
-# GALAXY – Planeta · strefa 1: PRZEDPOLE · tło v14 (Blender 3.6 – 5.x)
-# Uruchom: Scripting → Open (ten plik) → Run Script. Blender „zamarznie” na czas renderu – to normalne.
-# Kawałki zapisują się do OUT_DIR (przedpole_01.png, …) + przedpole_info.json (sekcje, płyty, obiekty).
+# PLANETA – strefa 1: PRZEDPOLE · scena 3D dla Godota v17 (Blender 4.2 – 5.x)
+# Uruchom: Scripting → Open (ten plik) → Run Script. Blender „zamarznie” na czas wypalania – to normalne (kilkanaście minut).
+# Wynik: GODOT_DIR\przedpole.glb (scena 3D) + przedpole_godot.json (obiekty do zniszczenia), wypalone tekstury w OUT_DIR.
+#
+# v17: połysk na żywo (uwaga użytkownika: brak odbić światła w płytach i głębi jak w podglądzie Blendera).
+#      W teksturze tylko światło rozproszone; obok mapa materiału przedpole_ST_NN_mat.png / przedpole_DS_NN_mat.png
+#      (R = siła odbicia, G = chropowatość, B = światło słońca). Gra liczy odbicia nieba (city.exr) i błysk słońca na żywo,
+#      więc płyty lśnią i zmieniają się, gdy przesuwają się po ekranie. LIVE_GLOSS = False = jak v16.
+#
+# v16: zamiast kafli PNG – eksport sceny 3D do Godota (glTF .glb). Ta sama plansza (ten sam SEED), ale:
+#      • oświetlenie i cienie CYCLES wypalone w tekstury (słońce, niebo, lampy placów, odbite światło), więc gra
+#        nie liczy ich na telefonie; połysk wypalony z kierunku kamery gry (72°);
+#      • plansza statyczna w kawałkach ST_01… (CHUNK_LEN m) – każdy z własną teksturą;
+#      • obiekty do zniszczenia osobno, z nazwą mówiącą, czym są: DS_cont_C20_0001 (kontener), DS_veh_truck_003 (pojazd),
+#        DS_ship_002 (statek), DS_tank_004 (zbiornik paliwa), DS_fueltruck_005 (cysterna); środek obiektu = jego pozycja;
+#        ich cienie rzuca na żywo Godot (DS_SHADOW_IN_BAKE = False), więc po zniszczeniu znikają;
+#      • przedpole_godot.json: lista obiektów do zniszczenia z pozycją w osiach Godota.
+#      Kafli PNG i map wysokości v16 nie renderuje – do gry HTML służy v15.
 #
 # Powierzchnia nieznanej, zindustrializowanej militarnie planety (bordowy grunt) pokryta grafitowymi płytami na siatce
 # modułów 1,5 m. Płyty stykają się; ostra faza tylko na górnej krawędzi. Numer płyty S#02.P#001 w prawym górnym rogu
 # (font Agency FB, kolor ciemniejszy od płyty). Strefa dzieli się na sekcje; na pierwszej płycie sekcji zielony napis
 # „SECTION #NN / NICK AREA” i znak „>”.
+# v15: słońce wyżej (SUN_DIR, z −0,62 → −1,63) – cienie konstrukcji i statków w grze o połowę krótsze (grywalność).
 # v14: mapy wysokości kafli (przedpole_wys_NN.png) – w grze cień statku i myśliwców przesuwa się zależnie od wysokości
 #      powierzchni pod nim (kontenery, podniesione płyty bliżej, grunt w prześwitach dalej); domyślnie CYCLES, 64 próbki.
 # v13: ciemne napisy płyt (odbijają jak płyta), render 2× ostrzejszy (200 px/m), kamera pochylona 20° (widać boki),
@@ -41,6 +57,7 @@
 #     obrysowane pasami niebiesko-czerwonymi; numery płyt ciemniejsze od płyt (nie zasłaniają dróg).
 # Układ: 1 m = 100 px w grze, ekran ma 9 m szerokości. Oś +Y = kierunek lotu (w obrazku do góry).
 import bpy, bmesh, math, random, os, time, json
+import numpy as np
 from mathutils import Vector, Matrix
 
 # ===================== PARAMETRY =====================
@@ -49,6 +66,7 @@ ENGINE = 'CYCLES'         # 'EEVEE' = szybkie próby, 'CYCLES' = finalne grafiki
 RENDER_QUALITY = 'HIGH'   # 'FAST' = jak dotąd; 'HIGH' = EEVEE: ray tracing + odbite światło + miękkie cienie; CYCLES: więcej odbić
 SAMPLES = 64              # próbki CYCLES (więcej = mniej szumu, dłużej); odszumianie włączone
 USE_GPU = True            # CYCLES: użyj karty graficznej, jeśli Blender ją widzi (OptiX / CUDA / HIP / Metal / oneAPI)
+SUN_DIR = (0.6, -0.5, -1.63)   # kierunek słońca (x, y, z); v14: (0.6, -0.5, -0.62) = długie cienie; im większe |z|, tym wyżej słońce i krótsze cienie
 SUN_ANGLE = 4.0           # rozmiar słońca w stopniach: więcej = bardziej rozmyte krawędzie cieni (1 = ostre, 8 = bardzo miękkie)
 PX_PER_M = 200            # px na metr w renderze (gra: 1 m = 100 jednostek; 200 = ostry obraz na telefonach)
 WIDTH = 9.0               # szerokość ekranu gry (m)
@@ -142,8 +160,32 @@ HDRI = "city.exr"; HDRI_STRENGTH = 0.3; HDRI_SAT = 0.2
 SUN = 3.2
 PLATE_FONTS = [r"C:\Windows\Fonts\AGENCYB.TTF", r"C:\Windows\Fonts\AGENCYR.TTF"]   # font numerów płyt: Agency FB (pogrubiony, zwykły)
 FONTS = [r"C:\Windows\Fonts\STENCIL.TTF", r"C:\Windows\Fonts\impact.ttf", r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"]
-OUT_DIR = r"C:\Users\Piotr\Desktop\GALAXY\blender\render\przedpole"
+OUT_DIR = r"C:\Users\Piotr\Desktop\PLANETA\blender\render\przedpole"   # wypalone tekstury (PNG) i przedpole_info.json
+# ---- v16: eksport do Godota ----
+GODOT_DIR = r"C:\Users\Piotr\Desktop\PLANETA\godot\assets\przedpole"    # tu trafia przedpole.glb i przedpole_godot.json
+CHUNK_LEN = 19.0          # długość kawałka planszy statycznej (m); każdy kawałek ma własną teksturę
+BAKE_RES = 2048           # tekstura kawałka planszy (px, kwadrat): 2048 ≈ 150 px/m na płytach; 4096 = ostrzej, ale 4× więcej pamięci w telefonie
+DS_RES = 2048             # wspólna tekstura obiektów do zniszczenia w jednym kawałku (px)
+BAKE_SAMPLES = 128        # próbki CYCLES przy wypalaniu (odszumianie przy wypalaniu nie działa – więcej próbek = mniej szumu)
+BAKE_MARGIN = 4           # zakładka kolorów poza wyspami UV (px) – bez niej na krawędziach widać szwy
+UV_MARGIN = 0.0008        # odstęp między wyspami UV
+BAKE_GLOSSY = True        # połysk (metal płyt) wypalony z kierunku kamery gry; False = tylko światło rozproszone (ciemniej)
+LIVE_GLOSS = True         # v17: połysk liczy gra na żywo (odbicia nieba i błysk słońca zmieniają się z ruchem) – w teksturze tylko
+                          #      światło rozproszone + osobna mapa materiału *_mat.png (siła odbicia, chropowatość, słońce)
+GLOSS_GAIN = 1.0          # mnożnik siły odbić zapisanej w mapie materiału
+GAME_CAM = (25.0, 72.0)   # kamera gry: wysokość (m), pochylenie (stopnie od poziomu) – do wypalenia połysku
+DS_SHADOW_IN_BAKE = False # True = cienie obiektów do zniszczenia wypalone w planszy (zostają po zniszczeniu)
+ONLY_CHUNKS = None        # None = wszystkie; np. [1, 2] = szybka próba
+JPEG_QUALITY = 90         # jakość tekstur w .glb (JPEG)
 # =====================================================
+import sys, tempfile
+_ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+TEST = "--test" in _ARGS                                               # próba bez okna: blender -b --python ten_plik.py -- --test
+if TEST:
+    OUT_DIR = GODOT_DIR = next((a[6:] for a in _ARGS if a.startswith("--out=")), os.path.join(tempfile.gettempdir(), "planeta_v17_test"))
+    BAKE_RES, DS_RES, BAKE_SAMPLES, ONLY_CHUNKS, USE_GPU = 512, 256, 4, [1], False
+    if "--all" in _ARGS:                                               # cała plansza, nadal szybko (mało próbek)
+        BAKE_RES, DS_RES, BAKE_SAMPLES, ONLY_CHUNKS = 1024, 512, 16, None
 
 rnd = random.Random(SEED)
 scn = bpy.context.scene
@@ -312,7 +354,13 @@ except Exception:
 
 # ---------- geometria ----------
 BMS = {}
+GROUP = None                                                       # v16: nazwa obiektu do zniszczenia, który właśnie powstaje
+def grp(name=None):
+    global GROUP
+    GROUP = name
 def bm_of(key):
+    if GROUP:
+        key = GROUP + "|" + key
     if key not in BMS:
         BMS[key] = bmesh.new()
     return BMS[key]
@@ -848,6 +896,7 @@ def vehicle(t, cx, cy, ang, col):
     L, Wd = VDIM[t]; ux, uy = math.cos(ang), math.sin(ang)
     P = lambda f, l=0.0: (cx + ux * f - uy * l, cy + uy * f + ux * l)
     key = 'vh%d' % col; z = PANEL_TOP
+    grp('DS_veh_%s_%03d' % (t, len(VEHICLES) + 1))
     obox('cdark', cx, cy, ang, L - 0.04, Wd - 0.02, z, z + 0.05)                     # podwozie i koła
     if t == 'truck':
         q = P(L / 2 - 0.08); obox(key, q[0], q[1], ang, 0.14, Wd, z + 0.04, z + 0.17)  # kabina
@@ -865,6 +914,7 @@ def vehicle(t, cx, cy, ang, col):
         q = P(L / 2 - 0.03); obox(key, q[0], q[1], ang, 0.06, Wd - 0.02, z + 0.03, z + 0.12)   # skośny przód
         q = P(-0.02); cyl(key, q[0], q[1], z + 0.15, z + 0.2, 0.065, 16)                       # wieżyczka
         q = P(0.12); obox('cdark', q[0], q[1], ang, 0.2, 0.025, z + 0.165, z + 0.185)           # lufa
+    grp()
     VEHICLES.append(dict(type=t, x=round((cx + HW) * 100), y=round(cy * 100), ang=round(math.degrees(ang)) % 360))
 def veh_ok(cx, cy, ang, L):
     ux, uy = math.cos(ang), math.sin(ang); pts = [(cx + ux * L / 2, cy + uy * L / 2), (cx - ux * L / 2, cy - uy * L / 2), (cx, cy)]
@@ -928,6 +978,7 @@ def ship(p):
     ang = math.radians(rnd.choice([0, 90, 180, 270]) + rnd.uniform(-10, 10)); ux, uy = math.cos(ang), math.sin(ang)
     P = lambda f, l=0.0: (cx + (ux * f - uy * l) * s, cy + (uy * f + ux * l) * s)
     ci = rnd.randrange(len(SHIP_COLS)); key = 'sh%d' % ci; z = PANEL_TOP
+    grp('DS_ship_%03d' % (len(SHIPS) + 1))
     for f, l in ((0.35, 0), (-0.35, 0.22), (-0.35, -0.22)):      # podwozie
         q = P(f, l); cyl('cdark', q[0], q[1], z, z + 0.1 * s, 0.03 * s, 8)
     obox(key, cx, cy, ang, 1.3 * s, 0.38 * s, z + 0.08 * s, z + 0.32 * s)          # kadłub
@@ -941,6 +992,7 @@ def ship(p):
         q = P(-0.72, sg * 0.3); hcone('cdark', q[0], q[1], z + 0.2 * s, ang, 0.1 * s, 0.085 * s, 0.4 * s, 16)   # silnik
         q = P(-0.93, sg * 0.3); hcone('metal', q[0], q[1], z + 0.2 * s, ang, 0.07 * s, 0.07 * s, 0.03 * s, 16)  # dysza
         q = P(-0.55, sg * 0.12); obox(key, q[0], q[1], ang + sg * 0.25, 0.3 * s, 0.03 * s, z + 0.3 * s, z + 0.45 * s)  # statecznik
+    grp()
     SHIPS.append(dict(x=round((cx + HW) * 100), y=round(cy * 100), size=round(s, 2), ang=round(math.degrees(ang)) % 360))
     if rnd.random() < CART_P:                                       # wózek obsługi przy narożniku
         sx, sy = rnd.choice([-1, 1]), rnd.choice([-1, 1]); q = (cx + sx * w * 0.32, cy + sy * w * 0.32)
@@ -1078,7 +1130,7 @@ def mk_storage(p):
             if rnd.random() < fill and not blocked(*rect):
                 col = rnd.randrange(len(CONT_COLS)); z = PANEL_TOP; lvl = 0
                 while True:
-                    container(t, u, v0, z, col, ori); n_ += 1
+                    grp('DS_cont_%s_%04d' % (t, len(CONTS) + 1)); container(t, u, v0, z, col, ori); grp(); n_ += 1
                     CONTS.append(dict(type=t, x=round(((rect[0] + rect[2]) / 2 + HW) * 100), y=round((rect[1] + rect[3]) / 2 * 100),
                                       level=lvl, ori=ori, yard=len(YARDS),
                                       color='#%02x%02x%02x' % CONT_COLS[col] if t not in ('TANK', 'CRATE') else t.lower()))
@@ -1159,6 +1211,7 @@ def mk_fuel(p):
             for (cu, cv) in placed:
                 h_ = rnd.uniform(*FUEL_TANK_H); ci = rnd.randrange(len(FUEL_TANK_COLS)); key = 'ft%d' % ci
                 wx, wy = W(cu, cv); zt = PANEL_TOP + h_
+                grp('DS_tank_%03d' % (len(FUELS) + 1))
                 cyl(key, wx, wy, PANEL_TOP, zt, r, 40)
                 cyl(key, wx, wy, zt, zt + 0.03, r * 0.96, 40)                       # dach
                 ring('mk_r' if ci != 2 else 'mk_w', wx, wy, r * 0.8, r * 0.72, zt + 0.031)   # pas na dachu
@@ -1168,6 +1221,7 @@ def mk_fuel(p):
                 box('cdark', hx_ - 0.04, hy_ - 0.04, hx_ + 0.04, hy_ + 0.04, zt + 0.03, zt + 0.045)   # właz
                 lx_, ly_ = wx + math.cos(a_ + 2.2) * (r + 0.02), wy + math.sin(a_ + 2.2) * (r + 0.02)
                 box('cdark', lx_ - 0.03, ly_ - 0.03, lx_ + 0.03, ly_ + 0.03, PANEL_TOP, zt + 0.06)   # drabina
+                grp()
                 FUELS.append(dict(type='tank', x=round((wx + HW) * 100), y=round(wy * 100), r=round(r * 100), h=round(h_ * 100), yard=len(FUEL_YARDS)))
                 pipes.append((cu, cv - r)); n_ += 1
             for (pu_, pv_) in pipes:                                # rurociąg do pompowni
@@ -1190,11 +1244,13 @@ def mk_fuel(p):
                 if rnd.random() > 0.8 or not free(cu - TWd / 2, vtl, cu + TWd / 2, vtl + TL):
                     continue                                        # puste stanowisko
                 ci = rnd.randrange(len(FUEL_CAB_COLS)); tk = rnd.choice(['tank', 'ft0', 'ft1'])
+                grp('DS_fueltruck_%03d' % (len(FUELS) + 1))
                 B('fc%d' % ci, cu - TWd / 2, vtl, cu + TWd / 2, vtl + 0.26, PANEL_TOP + 0.04, PANEL_TOP + 0.3)        # kabina
                 B('cdark', cu - TWd / 2 + 0.03, vtl - 0.005, cu + TWd / 2 - 0.03, vtl + 0.06, PANEL_TOP + 0.18, PANEL_TOP + 0.31)   # szyba
                 B('cdark', cu - TWd / 2 + 0.02, vtl + 0.26, cu + TWd / 2 - 0.02, vtl + TL, PANEL_TOP + 0.04, PANEL_TOP + 0.12)     # podwozie
                 hcyl(tk, cu, vtl + 0.3, vtl + TL - 0.02, PANEL_TOP + 0.12 + 0.14, 0.14)                        # zbiornik
                 B('cdark', cu - 0.05, vtl + 0.3 + (TL - 0.32) / 2 - 0.05, cu + 0.05, vtl + 0.3 + (TL - 0.32) / 2 + 0.05, PANEL_TOP + 0.12, PANEL_TOP + 0.42)  # właz
+                grp()
                 wx, wy = W(cu, vtl + TL / 2)
                 FUELS.append(dict(type='truck', x=round((wx + HW) * 100), y=round(wy * 100), ori=vaxis, yard=len(FUEL_YARDS)))
                 n_ += 1
@@ -1395,14 +1451,108 @@ for k in range(1, SECTIONS + 1):
     chevron(tx + 0.05 + cw / 2, yb + th / 2, cw, th * 1.08, cw * 0.46, PANEL_TOP + 0.005, 'section', 1)
     SEC_OUT.append(dict(section=k, nick=nick, area=area, y=round(p['ya'] * 100), size_m=[round(s1, 2), round(s2, 2)]))
 
-# siatki → obiekty (faza na płytach)
+# ---------- v16: siatki → kawałki planszy statycznej (ST_NN) i osobne obiekty do zniszczenia (DS_…) ----------
+N_CH = int(math.ceil(Y_END / CHUNK_LEN))
+CH = [[bmesh.new(), {}] for _ in range(N_CH)]                     # kawałek: siatka + {klucz materiału: indeks}
+def chunk_of(y):
+    return min(N_CH - 1, max(0, int(y // CHUNK_LEN)))
+def under_panel(x, y):
+    c_, r_ = int((x - x0) // M), int(y // M)
+    if not (0 <= c_ < COLS and 0 <= r_ < MROWS) or abs(x) > HW - 0.1:
+        return False
+    for dc in (-1, 0, 1):                                           # margines: sąsiednie pola też bez prześwitu
+        for dr in (-1, 0, 1):
+            cc, rr = int((x + dc * 0.1 - x0) // M), int((y + dr * 0.1) // M)
+            if not (0 <= cc < COLS and 0 <= rr < MROWS) or grid[rr][cc] in (None, 'H'):
+                return False
+    return True
+def split_static(src, key):
+    """ściany siatki src rozdzielone na kawałki planszy wg środka ściany (wierzchołki kopiowane osobno do każdego kawałka)"""
+    vms = {}
+    src.normal_update()
+    for f in src.faces:
+        if f.normal.z < -0.99:                                      # spody (płyt, kontenerów) nigdy nie widać – nie zajmują tekstury
+            continue
+        fc = f.calc_center_median()
+        if key == 'ground' and under_panel(fc.x, fc.y):            # grunt pod płytami niewidoczny – nie zajmuje tekstury
+            continue
+        ci = chunk_of(fc.y)
+        dst, keys = CH[ci]
+        mi = keys.setdefault(key, len(keys))
+        vm = vms.setdefault(ci, {})
+        vs = []
+        for v in f.verts:
+            nv = vm.get(v)
+            if nv is None:
+                nv = vm[v] = dst.verts.new(v.co)
+            vs.append(nv)
+        try:
+            nf = dst.faces.new(vs)
+        except ValueError:                                          # ściana już jest (zdublowana) – pomijam
+            continue
+        nf.material_index = mi; nf.smooth = f.smooth
+def copy_into(src, dst, mi):
+    vm = {v: dst.verts.new(v.co) for v in src.verts}
+    src.normal_update()
+    for f in src.faces:
+        if f.normal.z < -0.99:
+            continue
+        try:
+            nf = dst.faces.new([vm[v] for v in f.verts])
+        except ValueError:
+            continue
+        nf.material_index = mi; nf.smooth = f.smooth
+KEY_OF_MAT = {}
+for k_, m_ in MATS.items():
+    KEY_OF_MAT.setdefault(m_.name, k_)
+
+GROUPS = {}
 for key, bm in BMS.items():
-    me = bpy.data.meshes.new("PL_" + key)
-    bm.to_mesh(me); bm.free()
-    me.materials.append(MATS[key])
-    ob = bpy.data.objects.new("PL_" + key, me)
-    coll.objects.link(ob)
+    if "|" in key:
+        g_, k_ = key.split("|", 1); GROUPS.setdefault(g_, []).append((k_, bm))
+    elif key == 'rock2':                                            # kamienie osobnej warstwy gruntu – w 3D niepotrzebne
+        bm.free()
+    else:
+        split_static(bm, key); bm.free()
 BMS.clear()
+
+bpy.context.view_layer.update()                                    # napisy (krzywe) → siatki w kawałkach planszy
+dg = bpy.context.evaluated_depsgraph_get()
+for ob in [o for o in coll.objects if o.type == 'FONT']:
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    key = KEY_OF_MAT.get(ob.data.materials[0].name if len(ob.data.materials) else "", 'label')
+    tmp = bmesh.new(); tmp.from_mesh(me); tmp.transform(ob.matrix_world)
+    split_static(tmp, key); tmp.free()
+    bpy.data.meshes.remove(me); bpy.data.objects.remove(ob, do_unlink=True)
+
+def make_obj(name, bm, keys):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    for k_ in sorted(keys, key=keys.get):
+        me.materials.append(MATS[k_])
+    me.uv_layers.new(name="UV")
+    ob = bpy.data.objects.new(name, me)
+    coll.objects.link(ob)
+    return ob
+STATIC = {}                                                        # indeks kawałka → obiekt ST_NN
+for ci, (bm, keys) in enumerate(CH):
+    if len(bm.faces) == 0:
+        bm.free(); continue
+    STATIC[ci] = make_obj("ST_%02d" % (ci + 1), bm, keys)
+DS = {}                                                            # nazwa → dict(ob, chunk, center, size, type)
+for g_, parts in GROUPS.items():
+    bm = bmesh.new(); keys = {}
+    for k_, b_ in parts:
+        copy_into(b_, bm, keys.setdefault(k_, len(keys))); b_.free()
+    if len(bm.verts) == 0:
+        bm.free(); continue
+    xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; zs = [v.co.z for v in bm.verts]
+    c = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)))   # środek podstawy
+    sz = (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+    ob = make_obj(g_, bm, keys)                                    # punkt obrotu na razie w (0, 0, 0) – tekstury proceduralne jak w v15
+    DS[g_] = dict(ob=ob, chunk=chunk_of(c.y), center=c, size=sz, type="_".join(g_.split("_")[1:-1]))
+GROUPS.clear()
+print("PLANETA: kawałki planszy %d, obiekty do zniszczenia %d" % (len(STATIC), len(DS)))
 
 # ---------- światło ----------
 sun = bpy.data.objects.get("SM_slonce")
@@ -1410,7 +1560,7 @@ if not sun:
     sun = bpy.data.objects.new("SM_slonce", bpy.data.lights.new("SM_slonce", 'SUN'))
     scn.collection.objects.link(sun)
 sun.data.energy = SUN
-d = Vector((0.6, -0.5, -0.62)).normalized()                         # nisko z lewej-góry: fazy łapią światło
+d = Vector(SUN_DIR).normalized()                                   # z lewej-góry; v15: wyżej (cienie o połowę krótsze)
 sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 sun.data.angle = math.radians(SUN_ANGLE)
 for li in [l_ for l_ in bpy.data.lights if l_.name.startswith("PL_lampa") and l_.users == 0]:
@@ -1445,127 +1595,179 @@ if hdr:
 else:
     bg.inputs[0].default_value = (0.08, 0.08, 0.09, 1)
 
-# ---------- kamera i render ----------
-cam = bpy.data.objects.get("SM_kamera")
-if not cam:
-    cam = bpy.data.objects.new("SM_kamera", bpy.data.cameras.new("SM_kamera"))
-    scn.collection.objects.link(cam)
-cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(WIDTH, TILE); cam.rotation_euler = (math.radians(CAM_TILT), 0, 0); cam.data.clip_end = 300
-scn.camera = cam
-items = [i.identifier for i in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
+# ---------- CYCLES do wypalania ----------
 def put(obj, attr, val):                                          # ustaw, jeśli ta wersja Blendera ma tę opcję
     try:
         if obj is not None and hasattr(obj, attr):
             setattr(obj, attr, val)
     except Exception:
         pass
+def op_args(op, **kw):                                            # tylko te opcje, które ta wersja Blendera zna
+    try:
+        props = set(op.get_rna_type().properties.keys())
+    except Exception:
+        return kw
+    return {k: v for k, v in kw.items() if k in props}
 HQ = RENDER_QUALITY == 'HIGH'
-if ENGINE == 'CYCLES':
-    scn.render.engine = 'CYCLES'; cy = scn.cycles
-    for a_, v_ in (("samples", SAMPLES), ("use_denoising", True), ("use_adaptive_sampling", True), ("use_light_tree", True),
-                   ("max_bounces", 8 if HQ else 4), ("diffuse_bounces", 4 if HQ else 2), ("glossy_bounces", 4 if HQ else 2),
-                   ("transparent_max_bounces", 8), ("caustics_reflective", False), ("caustics_refractive", False)):
-        put(cy, a_, v_)
-    if USE_GPU:
-        try:
-            pr = bpy.context.preferences.addons['cycles'].preferences
-            for dt in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
-                try:
-                    pr.compute_device_type = dt
-                except Exception:
-                    continue
-                pr.get_devices()
-                gpus = [d_ for d_ in pr.devices if d_.type != 'CPU']
-                if gpus:
-                    for d_ in pr.devices:
-                        d_.use = d_.type != 'CPU'
-                    cy.device = 'GPU'; print("GALAXY: CYCLES na GPU (%s)" % dt); break
-            else:
-                print("GALAXY: brak GPU – CYCLES liczy na procesorze (wolniej)")
-        except Exception as e:
-            print("GALAXY: nie udało się włączyć GPU:", e)
-else:
-    scn.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in items else 'BLENDER_EEVEE'
-    ee = scn.eevee
-    for a_, v_ in (("use_gtao", True), ("gtao_distance", 0.5), ("use_soft_shadows", True), ("taa_render_samples", 64 if HQ else 32)):
-        put(ee, a_, v_)
-    if HQ:
-        for a_, v_ in (("use_raytracing", True), ("ray_tracing_method", 'SCREEN'), ("use_fast_gi", True),     # EEVEE 4.2+
-                       ("fast_gi_method", 'GLOBAL_ILLUMINATION'), ("fast_gi_distance", 2.0), ("shadow_ray_count", 4),
-                       ("shadow_step_count", 16), ("use_shadows", True),
-                       ("use_ssr", True), ("use_ssr_refraction", False), ("shadow_cube_size", '2048'),        # EEVEE do 4.1
-                       ("shadow_cascade_size", '4096'), ("use_shadow_high_bitdepth", True), ("gi_diffuse_bounces", 2)):
-            put(ee, a_, v_)
-        put(getattr(ee, "ray_tracing_options", None), "resolution_scale", '1')
-        put(getattr(ee, "ray_tracing_options", None), "trace_max_roughness", 0.8)
-scn.render.resolution_x = int(WIDTH * PX_PER_M); scn.render.resolution_y = int(TILE * PX_PER_M); scn.render.resolution_percentage = 100
-scn.render.film_transparent = True
-scn.render.image_settings.file_format = 'PNG'; scn.render.image_settings.color_mode = 'RGBA'
+scn.render.engine = 'CYCLES'; cy = scn.cycles
+for a_, v_ in (("samples", BAKE_SAMPLES), ("use_denoising", False), ("use_adaptive_sampling", False), ("use_light_tree", True),
+               ("max_bounces", 8 if HQ else 4), ("diffuse_bounces", 4 if HQ else 2), ("glossy_bounces", 4 if HQ else 2),
+               ("transparent_max_bounces", 8), ("caustics_reflective", False), ("caustics_refractive", False)):
+    put(cy, a_, v_)
+if USE_GPU:
+    try:
+        pr = bpy.context.preferences.addons['cycles'].preferences
+        for dt in ('OPTIX', 'CUDA', 'HIP', 'METAL', 'ONEAPI'):
+            try:
+                pr.compute_device_type = dt
+            except Exception:
+                continue
+            pr.get_devices()
+            gpus = [d_ for d_ in pr.devices if d_.type != 'CPU']
+            if gpus:
+                for d_ in pr.devices:
+                    d_.use = d_.type != 'CPU'
+                cy.device = 'GPU'; print("PLANETA: CYCLES na GPU (%s)" % dt); break
+        else:
+            print("PLANETA: brak GPU – CYCLES liczy na procesorze (wolniej)")
+    except Exception as e:
+        print("PLANETA: nie udało się włączyć GPU:", e)
 try:
     scn.view_settings.view_transform = 'Standard'
 except Exception:
     pass
 
-os.makedirs(OUT_DIR, exist_ok=True)
+os.makedirs(OUT_DIR, exist_ok=True); os.makedirs(GODOT_DIR, exist_ok=True)
 with open(os.path.join(OUT_DIR, "przedpole_info.json"), "w", encoding="utf-8") as f:
-    json.dump({"tiles": N_TILES, "px_per_m": PX_PER_M, "cam_tilt_deg": CAM_TILT, "tile_ground_m": round(TILE_G, 4), "ground_layer": GROUND_LAYER, "height_map": HEIGHT_MAP, "height_range": list(HEIGHT_RANGE), "structures": STRUCTS, "module_m": MODULE, "panels": len([q for q in PANELS if not q.get("dead")]), "merged_road_panels": MERGED, "holes_cells": holes,
+    json.dump({"version": "v17", "chunks": len(STATIC), "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "structures": STRUCTS, "module_m": MODULE, "panels": len([q for q in PANELS if not q.get("dead")]), "merged_road_panels": MERGED, "holes_cells": holes,
                "roads": len(LINES), "joints": len(JOINTS), "end_plates": len(ENDS), "ships": SHIPS, "vehicles": VEHICLES, "yards": YARDS, "fuel_yards": FUEL_YARDS, "fuel_objects": FUELS, "containers": CONTS, "lamps": len(LAMPS), "road_marks": {z: ROAD_LOG.count(z) for z in set(ROAD_LOG)},
                "facilities": [dict(kind=f_['kind'], section=f_['sec'], quad=f_['quad'], x=round((x0 + (f_['c'] + f_['w'] / 2) * M + HW) * 100),
                                    y=round((f_['r'] + f_['h'] / 2) * M * 100)) for f_ in FAC],
                "sections": SEC_OUT}, f, ensure_ascii=False, indent=1)
-for ob_ in coll.objects:                                           # w kaflach: grunt i dodatkowe kamienie ukryte (prześwity przezroczyste)
-    if ob_.name == "PL_rock2" or (GROUND_LAYER and ob_.name in ("PL_ground", "PL_rock")):
-        ob_.hide_render = True
+
+# ---------- v16: wypalanie światła w tekstury ----------
+vl = bpy.context.view_layer
+for o in scn.objects:                                             # inne obiekty sceny (np. domyślny sześcian) nie rzucają cieni na planszę
+    if o.type in ('MESH', 'CURVE', 'FONT', 'SURFACE', 'META') and o.name not in coll.objects:
+        o.hide_render = True
+def select_only(objs):
+    if bpy.context.object and bpy.context.object.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    for o in vl.objects:
+        o.select_set(False)
+    for o in objs:
+        o.select_set(True)
+    vl.objects.active = objs[0]
+def unwrap(objs):                                                 # Smart UV – wszystkie wybrane obiekty w jednej przestrzeni UV
+    select_only(objs)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(**op_args(bpy.ops.uv.smart_project, angle_limit=math.radians(66), island_margin=UV_MARGIN,
+                                       area_weight=0.0, correct_aspect=True, scale_to_bounds=False))
+    bpy.ops.object.mode_set(mode='OBJECT')
+TGT = []                                                          # węzeł obrazu-celu w każdym materiale
+for m_ in {m_.name: m_ for m_ in MATS.values()}.values():
+    n_ = m_.node_tree.nodes.new('ShaderNodeTexImage'); n_.name = "PL_wypal"; n_.location = (-900, -600)
+    TGT.append((m_, n_))
+def target(img):
+    for m_, n_ in TGT:
+        n_.image = img; n_.select = True; m_.node_tree.nodes.active = n_
+bcam = bpy.data.objects.get("PL_kamera_wypal")
+if not bcam:
+    bcam = bpy.data.objects.new("PL_kamera_wypal", bpy.data.cameras.new("PL_kamera_wypal")); scn.collection.objects.link(bcam)
+def aim(y_mid):                                                   # kamera jak w grze, nad środkiem kawałka – kierunek połysku
+    h_, a_ = GAME_CAM
+    bcam.location = (0.0, y_mid - h_ / math.tan(math.radians(a_)), h_)
+    bcam.rotation_euler = (Vector((0.0, y_mid, 0.0)) - bcam.location).to_track_quat('-Z', 'Y').to_euler()
+    scn.camera = bcam
+GLOSS_BAKED = BAKE_GLOSSY and not LIVE_GLOSS                     # v17: połysk liczy gra na żywo – w teksturze tylko światło rozproszone
+PASSES = {'DIRECT', 'INDIRECT', 'DIFFUSE', 'TRANSMISSION', 'EMIT'} | ({'GLOSSY'} if GLOSS_BAKED else set())
+def bake_op(type_, passes, y_mid):
+    bpy.ops.object.bake(**op_args(bpy.ops.object.bake, type=type_, pass_filter=passes, margin=BAKE_MARGIN, use_clear=True,
+                                  target='IMAGE_TEXTURES', use_selected_to_active=False,
+                                  view_from='ACTIVE_CAMERA' if GLOSS_BAKED else 'ABOVE_SURFACE'))
+def pix(img):
+    a = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(a)
+    return a.reshape(-1, 4)
+def bake(objs, img, y_mid):
+    target(img); aim(y_mid); select_only(objs)
+    bake_op('COMBINED', PASSES, y_mid)
+    img.filepath_raw = os.path.join(OUT_DIR, img.name + ".png"); img.file_format = 'PNG'; img.save()
+    if not LIVE_GLOSS:
+        return
+    # v17: mapa materiału dla gry – R = siła odbicia, G = chropowatość, B = światło słońca (cień) – liczona w grze na żywo
+    res = img.size[0]; tmp = []
+    for type_, passes in (('GLOSSY', {'COLOR'}), ('ROUGHNESS', set()), ('DIFFUSE', {'DIRECT'})):
+        t_ = bpy.data.images.new("PL_tmp_%s" % type_, res, res, alpha=False, float_buffer=True)
+        target(t_); bake_op(type_, passes, y_mid); tmp.append(t_)
+    g_, r_, s_ = (pix(t_) for t_ in tmp)
+    out = np.ones((res * res, 4), np.float32)
+    out[:, 0] = np.clip((g_[:, 0] * 0.2126 + g_[:, 1] * 0.7152 + g_[:, 2] * 0.0722) * GLOSS_GAIN, 0, 1)
+    out[:, 1] = np.clip(r_[:, 0], 0, 1)
+    out[:, 2] = np.clip(s_[:, 0] / max(SUN, 0.001), 0, 1)
+    mi = bpy.data.images.new(img.name + "_mat", res, res, alpha=False)
+    mi.colorspace_settings.name = 'Non-Color'
+    mi.pixels.foreach_set(out.ravel())
+    mi.filepath_raw = os.path.join(GODOT_DIR, mi.name + ".png"); mi.file_format = 'PNG'; mi.save()
+    for t_ in tmp + [mi]:
+        bpy.data.images.remove(t_)
+def new_img(name, res):
+    old_ = bpy.data.images.get(name)
+    if old_:
+        bpy.data.images.remove(old_)
+    return bpy.data.images.new(name, res, res, alpha=False)
+def baked_mat(name, img):                                         # materiał do eksportu: sam obraz (światło już w nim jest)
+    m_, nt_, b_ = new_mat(name)
+    tx = nt_.nodes.new('ShaderNodeTexImage'); tx.image = img
+    nt_.links.new(tx.outputs['Color'], b_.inputs['Base Color'])
+    set_in(b_, ["Metallic"], 0.0); set_in(b_, ["Roughness"], 1.0); set_in(b_, ["Specular IOR Level", "Specular"], 0.0)
+    return m_
+
+todo = [ci for ci in sorted(STATIC) if not ONLY_CHUNKS or (ci + 1) in ONLY_CHUNKS]
+FINAL = []                                                        # (obiekt, materiał po wypaleniu)
 t0 = time.time()
-for i in range(N_TILES):
-    if ONLY_TILES and (i + 1) not in ONLY_TILES:
+for ci in todo:                                                   # 1) plansza statyczna
+    ob = STATIC[ci]; y_mid = (ci + 0.5) * CHUNK_LEN
+    for d_ in DS.values():
+        d_['ob'].hide_render = not DS_SHADOW_IN_BAKE
+    unwrap([ob])
+    img = new_img("przedpole_%s" % ob.name, BAKE_RES)
+    bake([ob], img, y_mid)
+    FINAL.append((ob, baked_mat("BK_" + ob.name, img)))
+    print("PLANETA: wypalony %s (%.0f s)" % (ob.name, time.time() - t0))
+for d_ in DS.values():
+    d_['ob'].hide_render = False
+for ci in todo:                                                   # 2) obiekty do zniszczenia – wspólna tekstura na kawałek
+    objs = [d_['ob'] for d_ in DS.values() if d_['chunk'] == ci]
+    if not objs:
         continue
-    cy_ = (i + 0.5) * TILE_G; cam.location = (0, cy_ - SIN_T * 60, COS_T * 60)   # kamera pochylona do przodu, środek kadru na środku kafla
-    scn.render.filepath = os.path.join(OUT_DIR, "przedpole_%02d.png" % (i + 1))
-    bpy.ops.render.render(write_still=True)
-    print("GALAXY: kawałek %d/%d (%.0f s)" % (i + 1, N_TILES, time.time() - t0))
-if HEIGHT_MAP:                                                     # mapa wysokości: każdy piksel = wysokość widocznej powierzchni
-    hm = bpy.data.materials.get("PL_wysokosc")
-    if hm:
-        bpy.data.materials.remove(hm)
-    hm = bpy.data.materials.new("PL_wysokosc"); hm.use_nodes = True; hn = hm.node_tree; hn.nodes.clear()
-    o_ = hn.nodes.new('ShaderNodeOutputMaterial'); em = hn.nodes.new('ShaderNodeEmission')
-    geo = hn.nodes.new('ShaderNodeNewGeometry'); sep = hn.nodes.new('ShaderNodeSeparateXYZ'); mr = hn.nodes.new('ShaderNodeMapRange')
-    hn.links.new(geo.outputs['Position'], sep.inputs[0]); hn.links.new(sep.outputs['Z'], mr.inputs['Value'])
-    mr.inputs['From Min'].default_value, mr.inputs['From Max'].default_value = HEIGHT_RANGE
-    mr.inputs['To Min'].default_value, mr.inputs['To Max'].default_value = 0.0, 1.0
-    hn.links.new(mr.outputs['Result'], em.inputs['Color']); hn.links.new(em.outputs[0], o_.inputs['Surface'])
-    vl = bpy.context.view_layer; old_ov = vl.material_override; vl.material_override = hm
-    old = (scn.render.film_transparent, scn.render.resolution_percentage, scn.view_settings.view_transform, scn.render.image_settings.color_mode)
-    old_s = getattr(scn.cycles, 'samples', None) if scn.render.engine == 'CYCLES' else None
-    scn.render.film_transparent = False; scn.render.resolution_percentage = 12; scn.render.image_settings.color_mode = 'BW'
-    try:
-        scn.view_settings.view_transform = 'Raw'
-    except Exception:
-        scn.view_settings.view_transform = 'Standard'
-    if old_s is not None:
-        scn.cycles.samples = 8
-    for ob_ in coll.objects:
-        ob_.hide_render = ob_.name == "PL_rock2"
-    lamps_ = [ob_ for ob_ in coll.objects if ob_.type == 'LIGHT']
-    for i in range(N_TILES):
-        if ONLY_TILES and (i + 1) not in ONLY_TILES:
-            continue
-        cy_ = (i + 0.5) * TILE_G; cam.location = (0, cy_ - SIN_T * 60, COS_T * 60)
-        scn.render.filepath = os.path.join(OUT_DIR, "przedpole_wys_%02d.png" % (i + 1))
-        bpy.ops.render.render(write_still=True)
-    vl.material_override = old_ov
-    scn.render.film_transparent, scn.render.resolution_percentage, scn.view_settings.view_transform, scn.render.image_settings.color_mode = old
-    if old_s is not None:
-        scn.cycles.samples = old_s
-    print("GALAXY: mapy wysokości gotowe")
-if GROUND_LAYER:                                                   # kafel samego gruntu (w grze przesuwa się wolniej – głębia)
-    for ob_ in coll.objects:
-        ob_.hide_render = ob_.name not in ("PL_ground", "PL_rock2")
-    cam.location = (0, 0.5 * TILE_G - SIN_T * 60, COS_T * 60)
-    scn.render.filepath = os.path.join(OUT_DIR, "przedpole_grunt.png")
-    bpy.ops.render.render(write_still=True)
-    for ob_ in coll.objects:
-        ob_.hide_render = False
-    print("GALAXY: kafel gruntu gotowy")
-print("GALAXY: gotowe →", OUT_DIR)
+    unwrap(objs)
+    img = new_img("przedpole_DS_%02d" % (ci + 1), DS_RES)
+    bake(objs, img, (ci + 0.5) * CHUNK_LEN)
+    m_ = baked_mat("BK_DS_%02d" % (ci + 1), img)
+    FINAL += [(o, m_) for o in objs]
+    print("PLANETA: wypalone obiekty kawałka %d: %d (%.0f s)" % (ci + 1, len(objs), time.time() - t0))
+for ob, m_ in FINAL:                                              # materiały wypalone + punkt obrotu obiektów w ich środku
+    me = ob.data; me.materials.clear(); me.materials.append(m_)
+    me.polygons.foreach_set("material_index", [0] * len(me.polygons)); me.update()
+    if ob.name in DS:
+        c = DS[ob.name]['center']; me.transform(Matrix.Translation(-c)); ob.location = c
+
+# ---------- v16: eksport do Godota ----------
+exp = [ob for ob, _ in FINAL]
+select_only(exp)
+glb = os.path.join(GODOT_DIR, "przedpole.glb")
+bpy.ops.export_scene.gltf(**op_args(bpy.ops.export_scene.gltf, filepath=glb, export_format='GLB', use_selection=True,
+                                    export_yup=True, export_apply=False, export_image_format='JPEG', export_jpeg_quality=JPEG_QUALITY,
+                                    export_image_quality=JPEG_QUALITY, export_materials='EXPORT', export_texcoord=True,
+                                    export_normals=True, export_lights=False, export_cameras=False, export_extras=False,
+                                    export_animations=False, export_skins=False, export_morph=False))
+def gd(v):                                                        # Blender (x, y, z) → Godot (x, z, −y)
+    return [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
+with open(os.path.join(GODOT_DIR, "przedpole_godot.json"), "w", encoding="utf-8") as f:
+    json.dump({"version": "v17", "seed": SEED, "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "width_m": WIDTH,
+               "axes": "Godot: x w prawo, y w górę, lot w stronę -z; pos = środek podstawy obiektu",
+               "chunks": [dict(name=STATIC[ci].name, z0=round(-ci * CHUNK_LEN, 3), z1=round(-(ci + 1) * CHUNK_LEN, 3)) for ci in todo],
+               "objects": [dict(name=n_, type=d_['type'], chunk=d_['chunk'] + 1, pos=gd(d_['center']),
+                                size=[round(d_['size'][0], 3), round(d_['size'][2], 3), round(d_['size'][1], 3)])
+                           for n_, d_ in sorted(DS.items()) if d_['chunk'] in todo]}, f, ensure_ascii=False, indent=1)
+print("PLANETA: gotowe →", glb, "(%.0f s)" % (time.time() - t0))
