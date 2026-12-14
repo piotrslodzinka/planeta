@@ -4,7 +4,7 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 
 ## Otwarte pytania (kolejność do ustalenia z użytkownikiem)
 
-1. Próba w Godot 4 gotowa (`godot/`) – po obejrzeniu na telefonie: przejście na Godota czy zostajemy przy HTML?
+1. Jak Godot ma czerpać z Blendera (rendery tła + modele i pozycje obiektów z Blendera?) – do ustalenia.
 2. Niszczenie obiektów na ziemi – rekomendacja: zwykłe strzały, na początek nakładka (wybuch + wrak). Kapsuły z kontenerów: zestaw z GALAXY czy własny?
 3. Miększe cienie w renderze (`SUN_ANGLE` 8–12).
 4. Cokół komina – jaśniejszy beton albo usunąć.
@@ -12,6 +12,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 6. Kolejne strefy planety.
 
 ## Decyzje
+
+4. **Przejście na Godota (2026-12-14, decyzja użytkownika):** po teście na telefonie (60 FPS) gra przechodzi z HTML na Godot 4 (projekt `godot/`); wersja HTML zostaje jako wzór. Na razie bez ekranu startowego – gra zaczyna się od razu po uruchomieniu aplikacji (ekran startowy później). Użytkownik chce, żeby Godot czerpał z Blendera – sposób do ustalenia.
 
 3. **Próba w silniku Godot 4 (2026-12-14):**
     - Godota nie było na komputerze; za zgodą użytkownika pobrany przenośny Godot 4.8 (oficjalne wydanie z GitHuba) do `godot_bin/` – poza repozytorium (`.gitignore`).
