@@ -63,3 +63,10 @@ GALAXY: tryb „Planeta (BETA)” zostaje w GALAXY w stanie v0.111.3 i NIE jest 
 4. Cokół komina (krawędzie wyglądają jak artefakty) – jaśniejszy beton albo usunąć.
 5. Ostateczna nazwa gry.
 6. Kolejne strefy planety.
+
+## 7. Instalacja APK na telefonie bez kabla (Wi-Fi)
+- Skrypt: `zainstaluj_apk.bat` (dwuklik) albo `zainstaluj_apk.ps1` – instaluje `godot\build\planeta_perspektywa.apk` przez `adb install -r` (adb z `%LOCALAPPDATA%\Android\Sdk\platform-tools`). Inny plik: `zainstaluj_apk.ps1 godot\build\inny.apk`.
+- Warunki: telefon i PC w tej samej sieci Wi-Fi, na telefonie Opcje programisty > Debugowanie bezprzewodowe włączone.
+- Pierwszy raz (albo po zmianie telefonu/resecie): parowanie `zainstaluj_apk.bat -Paruj` lub `adb pair IP:port kod` (kod z „Sparuj urządzenie za pomocą kodu parowania”).
+- Skrypt pamięta adres telefonu (`godot_bin\telefon_ip.txt`, port 5555), a gdy on nie działa, szuka telefonu w sieci (mDNS). Restart telefonu wyłącza port 5555: włączyć wtedy Debugowanie bezprzewodowe i uruchomić skrypt. Jeśli nie znajdzie telefonu sam, podać port z głównego ekranu Debugowania bezprzewodowego: `zainstaluj_apk.bat -Polacz PORT`. Parowania nie trzeba powtarzać.
+- Po każdym eksporcie APK uruchomić skrypt – nie trzeba już przerzucać pliku przez Dysk.
