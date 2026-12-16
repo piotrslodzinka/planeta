@@ -11,6 +11,8 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 5. Ostateczna nazwa gry.
 6. Kolejne strefy planety.
 
+**Do zrobienia przy następnym dużym kroku (uwagi użytkownika do v0.9, 2026-12-16):** nazwy sekcji są nieczytelne – zmniejszyć stopień ich zniszczenia (w skrypcie v19 wspólny parametr WEAR; potrzebny osobny dla sekcji). Próby wyglądu robić na jednej sekcji, nie na całej strefie. Użytkownik chce płyt gładszych, szklistych: ziarno dają głównie wgniecenia i rysy z mapy nierówności; w `baked.gdshader` są pokrętła bump_k (0 = gładkie) i plate_rough, próba bez wypalania: `-- --persp --bump_k=0 --plate_rough=0.1 --gloss_k=0.5`.
+
 ## Decyzje
 
 12. **Teren w jednym kolorze (2026-12-15, decyzja użytkownika: plansza nie może dominować nad jednostkami powietrznymi):** wszystko na ziemi oprócz planety ma jeden kolor, granat #26265a. Płyty połyskują, wszystkie obiekty są w tym samym kolorze, ale matowe. Napisy, pasy dróg i oznaczenia lądowisk są trochę jaśniejsze od płyt, matowe, ze zniszczoną farbą. Bez rdzy i kurzu. Nazwy sekcji zostają w obecnym kolorze. Przyjąłem sam: w pasach dwukolorowych drugi kolor (czarny, niebieski) = kolor płyty; przetarte krawędzie płyt zostają jako jaśniejszy odcień tego samego koloru; światło lamp na placach białe zamiast pomarańczowego. Skrypt v19, perspektywa v0.9; odcień, jasność farby i połysk zmienia się w `baked.gdshader` bez wypalania.

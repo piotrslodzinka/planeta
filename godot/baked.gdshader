@@ -28,6 +28,8 @@ uniform float paint_k = 1.8;          // dodatkowa jasność napisów i pasów (
 uniform float planet_k = 0.85;        // przyciemnienie gruntu planety i nazw sekcji
 uniform float gloss_k = 0.2;          // siła połysku płyt
 uniform float gloss_tint = 1.0;       // ile koloru płyty w odbiciu (0 = białe odbicie rozjaśnia granat na szaro)
+uniform float plate_rough = 0.45;     // chropowatość płyt: mniej = ostrzejsze odbicie nieba (szkło ok. 0,1)
+uniform float bump_k = 1.0;           // siła wgnieceń i rys na płytach (0 = idealnie gładkie)
 varying vec3 v_tint;
 
 varying float v_rough;
@@ -51,12 +53,12 @@ void fragment() {
 		gloss = clamp(m.g * 2.0 - 1.0, 0.0, 1.0) * gloss_k;
 		v_tint = mix(vec3(1.0), plate_col / max(plate_col.b, 0.001), gloss_tint);
 		m.r = 0.13;
-		m.g = 0.45;
+		m.g = plate_rough;
 	}
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (use_nrm) {
 		vec3 nb = texture(nrm_tex, UV).rgb * 2.0 - 1.0;
-		n = normalize(vec3(nb.x, nb.z, -nb.y));
+		n = normalize(mix(n, normalize(vec3(nb.x, nb.z, -nb.y)), mono ? bump_k : 1.0));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;

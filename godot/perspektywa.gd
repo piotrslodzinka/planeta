@@ -620,7 +620,7 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 			m.set_shader_parameter("mono", SCENE_3D.contains("przedpole_mono"))
 			for a in OS.get_cmdline_user_args():   # strojenie na komputerze, np. --mono_k=0.8 --gloss_k=1.5
 				var kv := a.trim_prefix("--").split("=")
-				if kv.size() == 2 and kv[0] in ["mono_k", "paint_k", "planet_k", "gloss_k", "gloss_tint"]:
+				if kv.size() == 2 and kv[0] in ["mono_k", "paint_k", "planet_k", "gloss_k", "gloss_tint", "plate_rough", "bump_k"]:
 					m.set_shader_parameter(kv[0], float(kv[1]))
 			# v0.5: mapa materiału obok tekstury (przedpole_ST_01_mat.png) – połysk i odbicia na żywo
 			if tex and not "--nomat" in OS.get_cmdline_user_args():
