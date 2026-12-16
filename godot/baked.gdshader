@@ -17,35 +17,42 @@ uniform float env_k = 1.6;
 uniform float sun_k = 5.0;
 uniform float f0_min = 0.08;
 uniform vec3 sun_col = vec3(1.0, 0.95, 0.88);
-// v0.9 (próba kolorów planety): szare płyty planszy przemalowane na granat, cała powierzchnia nieco ciemniejsza;
-// jednostki w powietrzu (statek, myśliwce) tego materiału nie używają, więc zostają tak jasne jak były
-uniform vec3 plate_col : source_color = vec3(0.149, 0.149, 0.353);   // kolor płyt #26265a
-uniform float plate_ref = 0.12;      // jasność typowej szarej płyty w wypaleniu (liniowo) – ona dostaje dokładnie plate_col
-uniform float plate_k = 1.0;          // 0 = płyty szare jak w v0.5, 1 = granat
-uniform float surf_k = 0.85;          // przyciemnienie całej powierzchni (1 = jak w v0.5)
-uniform float plate_gloss = 0.15;      // połysk granatowych płyt względem v0.5 (odbicie nieba rozjaśniało je na szaro)
-varying float v_dim;
+// v0.9: teren w jednym kolorze (scena z Blendera v19, mono = true): tekstura to samo światło na neutralnej szarości, kolor nakłada gra.
+// mat_tex: R = farba, G = rodzaj (0 = własny kolor: grunt planety, 0,5 = matowe obiekty i farba, 1 = połyskująca płyta), B = słońce.
+// Jednostki w powietrzu tego materiału nie używają, więc zostają tak jasne jak były.
+uniform bool mono = false;
+uniform vec3 plate_col : source_color = vec3(0.149, 0.149, 0.353);   // kolor płyt i wszystkich obiektów: #26265a
+uniform float neutral = 0.18;         // szarość w wypaleniu (NEUTRAL w skrypcie v19)
+uniform float mono_k = 0.25;           // jasność terenu
+uniform float paint_k = 1.8;          // dodatkowa jasność napisów i pasów (w wypaleniu są już 2× jaśniejsze od płyt)
+uniform float planet_k = 0.85;        // przyciemnienie gruntu planety i nazw sekcji
+uniform float gloss_k = 0.2;          // siła połysku płyt
+uniform float gloss_tint = 1.0;       // ile koloru płyty w odbiciu (0 = białe odbicie rozjaśnia granat na szaro)
+varying vec3 v_tint;
 
 varying float v_rough;
 varying float v_f0;
 varying float v_sun;
 
 void fragment() {
-	v_dim = 1.0;
 	vec4 m = use_mat ? texture(mat_tex, UV) : vec4(0.0, 0.6, 1.0, 1.0);
 	ALBEDO = texture(tex, UV).rgb;
-	if (receive && plate_k > 0.0) {
-		// tylko szare (mało nasycone) i niezbyt jasne piksele: płyty; farba, napisy, grunt i białe linie zostają
-		float mx = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b));
-		float sat = (mx - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b))) / max(mx, 0.001);
-		float lum = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
-		float mask = (1.0 - smoothstep(0.30, 0.50, sat)) * (1.0 - smoothstep(0.25, 0.45, lum)) * plate_k;
-		ALBEDO = mix(ALBEDO, plate_col * (lum / plate_ref), mask);
-		v_dim = mix(1.0, plate_gloss, mask);
-	}
-	ALBEDO *= surf_k;
 	// szczeliny i cienie z wypalenia nie lśnią
 	float occ = clamp(dot(ALBEDO, vec3(0.333)) * 5.0, 0.0, 1.0);
+	float gloss = 1.0;
+	v_tint = vec3(1.0);
+	if (mono) {
+		// nazwy sekcji: zieleń rozpoznana z ostrej tekstury koloru
+		float green = smoothstep(1.15, 1.5, ALBEDO.g / max(max(ALBEDO.r, ALBEDO.b), 0.001));
+		float one = clamp(m.g * 2.0, 0.0, 1.0) * (1.0 - green);
+		float lum = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		vec3 col = plate_col * (lum / neutral) * mono_k * mix(1.0, paint_k, m.r);
+		ALBEDO = mix(ALBEDO * planet_k, col, one);
+		gloss = clamp(m.g * 2.0 - 1.0, 0.0, 1.0) * gloss_k;
+		v_tint = mix(vec3(1.0), plate_col / max(plate_col.b, 0.001), gloss_tint);
+		m.r = 0.13;
+		m.g = 0.45;
+	}
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (use_nrm) {
 		vec3 nb = texture(nrm_tex, UV).rgb * 2.0 - 1.0;
@@ -59,10 +66,10 @@ void fragment() {
 	float fres = f0 + (1.0 - f0) * pow(1.0 - max(dot(n, v), 0.0), 5.0);
 	vec2 suv = vec2(atan(r.x, -r.z) / 6.2831853 + 0.5, acos(clamp(r.y, -1.0, 1.0)) / 3.1415927);
 	vec3 e = textureLod(sky, suv, m.g * 7.0).rgb;
-	EMISSION = use_mat ? e * fres * env_k * occ * (1.0 - 0.6 * m.g) * v_dim * surf_k : vec3(0.0);
+	EMISSION = use_mat ? e * fres * env_k * occ * (1.0 - 0.6 * m.g) * gloss * v_tint : vec3(0.0);
 	v_rough = clamp(m.g, 0.08, 1.0);
 	v_f0 = f0;
-	v_sun = m.b * occ * v_dim * surf_k;
+	v_sun = m.b * occ * gloss;
 }
 
 void light() {
@@ -73,6 +80,6 @@ void light() {
 		float a2 = pow(v_rough, 4.0);
 		float d = a2 / (3.1415927 * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
 		float f = v_f0 + (1.0 - v_f0) * pow(1.0 - max(dot(h, VIEW), 0.0), 5.0);
-		SPECULAR_LIGHT += sun_col * sun_k * d * f * 0.25 * v_sun * (receive ? ATTENUATION : 1.0);
+		SPECULAR_LIGHT += sun_col * v_tint * sun_k * d * f * 0.25 * v_sun * (receive ? ATTENUATION : 1.0);
 	}
 }

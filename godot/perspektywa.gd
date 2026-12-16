@@ -15,8 +15,10 @@ extends "res://main.gd"
 #       wrak z wypaloną plamą, który dymi i odjeżdża razem z mapą.
 #       v0.8.2: różne zakończenia (losowo, nie dwa razy z rzędu to samo): rozbicie z wybuchem, ciche spadanie z dymem,
 #       wybuch w powietrzu, rozpad na kawałki, korkociąg.
+# v0.9: teren w jednym kolorze (granat #26265a): płyty połyskują, obiekty i farba matowe, farba trochę jaśniejsza, bez rdzy i kurzu;
+#       własny kolor mają tylko nazwy sekcji i grunt planety (scena z Blendera v19, kolor nakłada baked.gdshader).
 
-const VERSION_P := "próba perspektywy v0.8.2 – różne zestrzelenia"
+const VERSION_P := "próba perspektywy v0.9 – granatowy teren"
 const GROUND_Y := 0.22                # wysokość, na której rozbija się wrak (płyty Przedpola: 0,2 m nad gruntem)
 const FALL_G := 4.0                   # „grawitacja” spadania (m/s²) – mniej niż prawdziwa, żeby upadek trwał ok. 1,4 s
 const FALL_DRAG := 0.7                # wytracanie prędkości poziomej w locie (1/s)
@@ -52,7 +54,7 @@ class Fx:                             # kłąb dymu, ognia albo odłamek
 
 const SHIP_3D := "res://assets/mysliwiec/mysliwiec.glb"
 const TILE_M := 18.0
-const SCENE_3D := "res://assets/przedpole/przedpole.glb"
+const SCENE_3D := "res://assets/przedpole_mono/przedpole.glb"   # v0.9: teren w jednym kolorze (skrypt v19); poprzedni: assets/przedpole
 const SCENE_LIVE := "res://assets/przedpole_live/przedpole.glb"   # v0.6: scena bez wypalonego światła
 const VERSION_LIVE := "próba światła na żywo v0.6"
 const LIVE_SUN := 2.0                 # siła słońca (Blender: 3,2 W/m²)
@@ -615,6 +617,11 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 			m.shader = preload("res://baked.gdshader")
 			m.set_shader_parameter("tex", tex)
 			m.set_shader_parameter("receive", not ds)
+			m.set_shader_parameter("mono", SCENE_3D.contains("przedpole_mono"))
+			for a in OS.get_cmdline_user_args():   # strojenie na komputerze, np. --mono_k=0.8 --gloss_k=1.5
+				var kv := a.trim_prefix("--").split("=")
+				if kv.size() == 2 and kv[0] in ["mono_k", "paint_k", "planet_k", "gloss_k", "gloss_tint"]:
+					m.set_shader_parameter(kv[0], float(kv[1]))
 			# v0.5: mapa materiału obok tekstury (przedpole_ST_01_mat.png) – połysk i odbicia na żywo
 			if tex and not "--nomat" in OS.get_cmdline_user_args():
 				var mp := tex.resource_path.get_base_dir() + "/" + tex.resource_path.get_file().get_basename().trim_prefix("przedpole_") + "_mat.png"
