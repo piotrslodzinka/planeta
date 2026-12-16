@@ -2,25 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btib4ykd37cg7"
-path.s3tc="res://.godot/imported/przedpole_DS_03_mat.png-efde89dc22a37dc510f5e09f855df0a1.s3tc.ctex"
-path.etc2="res://.godot/imported/przedpole_DS_03_mat.png-efde89dc22a37dc510f5e09f855df0a1.etc2.ctex"
+uid="uid://ctmsmbbf7f4uh"
+path="res://.godot/imported/przedpole_przedpole_GR_06.jpg-d568aee2d4f8632f516b651070549bbb.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
+}
+generator_parameters={
+"md5": "8f3b147a49f720bcc6d7ca23647d38e6"
 }
 
 [deps]
 
-source_file="res://assets/przedpole_mono/przedpole_DS_03_mat.png"
-dest_files=["res://.godot/imported/przedpole_DS_03_mat.png-efde89dc22a37dc510f5e09f855df0a1.s3tc.ctex", "res://.godot/imported/przedpole_DS_03_mat.png-efde89dc22a37dc510f5e09f855df0a1.etc2.ctex"]
+source_file="res://assets/przedpole_mono/przedpole_przedpole_GR_06.jpg"
+dest_files=["res://.godot/imported/przedpole_przedpole_GR_06.jpg-d568aee2d4f8632f516b651070549bbb.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -41,5 +42,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=512
+process/size_limit=0
 detect_3d/compress_to=1

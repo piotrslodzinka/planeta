@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://v2re7yxeanj4"
-path="res://.godot/imported/przedpole_przedpole_DS_06.jpg-6ae2adf5b4b4d8ddfb731015ccff85b7.ctex"
+uid="uid://hedsmq2gy5x3"
+path="res://.godot/imported/przedpole_przedpole_GR_05.jpg-ee95460b3e771c3a1809209d940b362d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "f354a29de4f197b92f88188ff0a4d736"
+"md5": "aaf28e86fa280259a0753324de3a9f46"
 }
 
 [deps]
 
-source_file="res://assets/przedpole_mono/przedpole_przedpole_DS_06.jpg"
-dest_files=["res://.godot/imported/przedpole_przedpole_DS_06.jpg-6ae2adf5b4b4d8ddfb731015ccff85b7.ctex"]
+source_file="res://assets/przedpole_mono/przedpole_przedpole_GR_05.jpg"
+dest_files=["res://.godot/imported/przedpole_przedpole_GR_05.jpg-ee95460b3e771c3a1809209d940b362d.ctex"]
 
 [params]
 
@@ -42,5 +42,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

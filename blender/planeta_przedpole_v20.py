@@ -1,4 +1,25 @@
-# PLANETA – strefa 1: PRZEDPOLE · scena 3D dla Godota v17 (Blender 4.2 – 5.x)
+# PLANETA – strefa 1: PRZEDPOLE · scena 3D dla Godota v20 (Blender 4.2 – 5.x)
+#
+# v20 (prośba użytkownika 2026-12-16):
+#      • anteny satelitarne i dawne maszty zastąpione stacjami nadawczymi (kratownica z panelami nadawczymi, TX_H);
+#        czerwone światło na szczycie rysuje gra – pozycje w przedpole_godot.json („transmitters”);
+#      • pojazdy na drogach nie są wypalane (VEH_STATIC) – jeżdżą w grze po linii drogi („road” w JSON);
+#      • grunt planety szerszy (GROUND_HW) i osobno, kawałki GR_NN z własną teksturą GR_RES – ten sam po bokach i w prześwitach;
+#      • nazwy sekcji prawie bez odprysków (SEC_WEAR), reszta farby zużyta jak w v19;
+#      • kontenery, zbiorniki i cysterny są błękitne (= do zestrzelenia) – ten kolor nakłada gra, w wypaleniu nic się nie zmienia.
+#
+# v19: teren w jednym kolorze (decyzja użytkownika 2026-12-15: plansza nie może dominować nad jednostkami powietrznymi).
+#      MONO = True: płyty i wszystkie obiekty na ziemi dostają ten sam neutralny szary – granat nakłada gra (baked.gdshader),
+#      więc odcień zmienia się bez ponownego wypalania. Bez rdzy, kurzu, zacieków i różnic odcienia. Płyty połyskują, obiekty
+#      i farba są matowe. Napisy, pasy dróg i oznaczenia lądowisk: PAINT_K razy jaśniejsze od płyt, z odpryskami jak dotąd.
+#      Własny kolor zachowują tylko nazwy sekcji i grunt planety. Drugi kolor w parach pasów (czarny, niebieski) = kolor płyty.
+#      Mapa _mat.png: R = farba, G = rodzaj (0 = własny kolor, 0,5 = matowe, 1 = połyskująca płyta), B = światło słońca.
+#      Zapis do godot\assets\przedpole_mono; światło wypalone jak w v17 (BAKE_MODE = 'LIGHT').
+#
+# v18: próba pełnego światła na żywo w grze (decyzja użytkownika: sprawdzić światło jak w podglądzie Blendera).
+#      BAKE_MODE = 'PBR': wypalane są same materiały, bez światła – kolor (w .glb), _orm.png (zacienienie szczelin,
+#      chropowatość, metal) i _nrm.png (nierówności, przestrzeń styczna). Słońce, niebo, odbicia i lampy placów liczy gra.
+#      Zapis do godot\assets\przedpole_live (wersja z wypalonym światłem v17 zostaje nietknięta). BAKE_MODE = 'LIGHT' = jak v17.
 # Uruchom: Scripting → Open (ten plik) → Run Script. Blender „zamarznie” na czas wypalania – to normalne (kilkanaście minut).
 # Wynik: GODOT_DIR\przedpole.glb (scena 3D) + przedpole_godot.json (obiekty do zniszczenia), wypalone tekstury w OUT_DIR.
 #
@@ -84,7 +105,8 @@ RAISE_P = 0.2             # szansa, że zwykła płyta (bez drogi) jest podniesi
 RAISE_H = (0.25, 0.6)     # o ile wyżej (m)
 SINK_P = 0.08             # szansa, że zwykła płyta jest obniżona (rów)
 SINK_H = 0.12             # o ile niżej (m)
-STRUCT_P = 0.35           # szansa na wysoką konstrukcję na zwykłej płycie (komin, estakada rur, maszt, antena)
+STRUCT_P = 0.35           # szansa na wysoką konstrukcję na zwykłej płycie (komin, estakada rur, stacja nadawcza)
+TX_H = (1.7, 2.0)         # v20: wysokość stacji nadawczej (m) – jak wysokie walce (kominy 1,2–2,2); statki lecą na 3,5 m
 DETAIL = 1.0              # ilość detali na płytach (śruby, kratki, włazy serwisowe, kanały kablowe); 0 = bez
 GRIME = 1.0               # brud w szczelinach i przy krawędziach + zacieki (0 = bez)
 EDGE_WEAR = 0.6           # v17: przetarte, jaśniejsze krawędzie płyt i obiektów (0 = bez) – kontrast
@@ -111,6 +133,7 @@ ROAD_ZONES = 0.45         # jaka część długości drogi ma oznaczenia (pasy s
 
 RUST = 0.8                # ilość rdzy na płytach (0 = brak, 1 = dużo)
 DIRT = 1.0                # ilość brudu
+SEC_WEAR = -1.0           # v20: to samo dla nazw sekcji (−1 = prawie nowe, 0 = trochę odprysków)
 WEAR = 0.2                # podniszczenie farby napisów (0 = nowa, 1 = prawie starta)
 LABEL_SIZE = 0.3          # wysokość liter numeru płyty (m) – czytelny, ale mały
 SECTION_SIZE = 0.9        # wielkość wiersza SECTION #NN (m); drugi wiersz dopasowany do jego szerokości
@@ -137,6 +160,7 @@ FUEL_FRONT = 0.85         # pas od strony wjazdu: pompownia i dystrybutory (m)
 SHIP_P = 0.55             # szansa, że na lądowisku stoi statek
 SHIP_COLS = [(0x7a, 0x80, 0x86), (0x4f, 0x5a, 0x2e), (0xc8, 0xc4, 0xb8), (0x5a, 0x4a, 0x3a)]
 CART_P = 0.5              # szansa na wózek obsługi obok statku
+VEH_STATIC = False        # v20: True = pojazdy stoją na drogach i są wypalone (jak do v19); False = jeżdżą w grze
 VEH_P = 0.3               # szansa, że na prostym odcinku drogi stoi pojazd / konwój
 VEH_CONVOY = {1: 0.5, 2: 0.3, 3: 0.2}   # ile pojazdów w konwoju
 VEH_TYPES = {'truck': 0.45, 'jeep': 0.3, 'apc': 0.25}   # ciężarówka / łazik / transporter opancerzony
@@ -160,6 +184,12 @@ GROUND = (0x4a, 0x12, 0x1c)   # bordowy grunt planety
 PANEL = (0x2a, 0x2c, 0x30)    # grafitowe płyty
 LABEL_COL = (0x0b, 0x0b, 0x0d)   # numer płyty: stały, bardzo ciemny grafit
 SECTION_COL = (0x7c, 0xc4, 0x3e) # zielony, trawiasty napis sekcji (roboczo)
+# ---- v19: teren w jednym kolorze ----
+MONO = True               # True = płyty i obiekty w jednym kolorze (nakłada go gra); False = kolory jak w v17
+NEUTRAL = 0.18            # neutralna szarość w wypaleniu (liniowo); ta sama liczba co „neutral” w baked.gdshader
+PAINT_K = 2.0             # ile razy farba (napisy, pasy, lądowiska) jaśniejsza od płyt
+EDGE_K = 1.7              # ile razy przetarte krawędzie jaśniejsze od płyt (1 = bez)
+SEAM_K = 0.5              # szczeliny, kratki i włazy: ile razy ciemniejsze
 
 HDRI = "city.exr"; HDRI_STRENGTH = 0.3; HDRI_SAT = 0.2
 SUN = 3.2
@@ -167,10 +197,13 @@ PLATE_FONTS = [r"C:\Windows\Fonts\AGENCYB.TTF", r"C:\Windows\Fonts\AGENCYR.TTF"]
 FONTS = [r"C:\Windows\Fonts\STENCIL.TTF", r"C:\Windows\Fonts\impact.ttf", r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf"]
 OUT_DIR = r"C:\Users\Piotr\Desktop\PLANETA\blender\render\przedpole"   # wypalone tekstury (PNG) i przedpole_info.json
 # ---- v16: eksport do Godota ----
-GODOT_DIR = r"C:\Users\Piotr\Desktop\PLANETA\godot\assets\przedpole"    # tu trafia przedpole.glb i przedpole_godot.json
+BAKE_MODE = 'LIGHT'        # v18: 'PBR' = same materiały, światło liczy gra; 'LIGHT' = światło wypalone (jak v17)
+GODOT_DIR = r"C:\Users\Piotr\Desktop\PLANETA\godot\assets\przedpole" + ("_live" if BAKE_MODE == 'PBR' else "_mono" if MONO else "")    # tu trafia przedpole.glb i przedpole_godot.json
 CHUNK_LEN = 19.0          # długość kawałka planszy statycznej (m); każdy kawałek ma własną teksturę
 BAKE_RES = 2048           # tekstura kawałka planszy (px, kwadrat): 2048 ≈ 150 px/m na płytach; 4096 = ostrzej, ale 4× więcej pamięci w telefonie
 DS_RES = 2048             # wspólna tekstura obiektów do zniszczenia w jednym kawałku (px)
+GROUND_HW = 8.0           # v20: pół szerokości gruntu planety (m); kamera gry widzi u góry ekranu ok. 6,7 m od środka
+GR_RES = 1024             # v20: tekstura kawałka gruntu (px)
 BAKE_SAMPLES = 128        # próbki CYCLES przy wypalaniu (odszumianie przy wypalaniu nie działa – więcej próbek = mniej szumu)
 BAKE_MARGIN = 4           # zakładka kolorów poza wyspami UV (px) – bez niej na krawędziach widać szwy
 UV_MARGIN = 0.0008        # odstęp między wyspami UV
@@ -187,10 +220,13 @@ import sys, tempfile
 _ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TEST = "--test" in _ARGS                                               # próba bez okna: blender -b --python ten_plik.py -- --test
 if TEST:
-    OUT_DIR = GODOT_DIR = next((a[6:] for a in _ARGS if a.startswith("--out=")), os.path.join(tempfile.gettempdir(), "planeta_v17_test"))
-    BAKE_RES, DS_RES, BAKE_SAMPLES, ONLY_CHUNKS, USE_GPU = 512, 256, 4, [1], False
+    OUT_DIR = GODOT_DIR = next((a[6:] for a in _ARGS if a.startswith("--out=")), os.path.join(tempfile.gettempdir(), "planeta_v20_test"))
+    BAKE_RES, DS_RES, GR_RES, BAKE_SAMPLES, ONLY_CHUNKS, USE_GPU = 512, 256, 256, 4, [1], False
     if "--all" in _ARGS:                                               # cała plansza, nadal szybko (mało próbek)
-        BAKE_RES, DS_RES, BAKE_SAMPLES, ONLY_CHUNKS = 1024, 512, 16, None
+        BAKE_RES, DS_RES, GR_RES, BAKE_SAMPLES, ONLY_CHUNKS = 1024, 512, 512, 16, None
+    for a in _ARGS:                                                    # v20: próba wybranych kawałków, np. --chunks=5,6
+        if a.startswith("--chunks="):
+            ONLY_CHUNKS = [int(q) for q in a[9:].split(",")]; BAKE_RES, DS_RES, GR_RES, BAKE_SAMPLES, USE_GPU = 2048, 1024, 1024, 32, True
 
 rnd = random.Random(SEED)
 scn = bpy.context.scene
@@ -215,6 +251,9 @@ for d in (bpy.data.meshes, bpy.data.curves):
     for it in list(d):
         if it.users == 0:
             d.remove(it)
+
+def gray(k=1.0):
+    return (NEUTRAL * k, NEUTRAL * k, NEUTRAL * k, 1.0)
 
 def lin(c):
     def f(v):
@@ -252,14 +291,15 @@ def noise_mask(nt, tc, scale, detail, p0, p1):
     nt.links.new(nz.outputs['Fac'], rp.inputs['Fac'])
     return rp.outputs['Color']
 
-def panel_material(name, col):
+def panel_material(name, col, gloss=False):
     """grafit + rzadkie plamy rdzy i brudu; delikatne różnice odcienia"""
     m, nt, b = new_mat(name)
-    set_in(b, ["Metallic"], 0.55); set_in(b, ["Roughness"], 0.5)
+    set_in(b, ["Metallic"], 0.0 if MONO else 0.55); set_in(b, ["Roughness"], 0.5)
+    m["PL_klasa"] = 1.0 if gloss else 0.5
     tc = nt.nodes.new('ShaderNodeTexCoord')
-    base = nt.nodes.new('ShaderNodeRGB'); base.outputs[0].default_value = lin(col)
+    base = nt.nodes.new('ShaderNodeRGB'); base.outputs[0].default_value = gray() if MONO else lin(col)
     tone = noise_mask(nt, tc, 0.12, 2.0, 0.3, 0.75)                 # łagodne różnice odcienia na dużej przestrzeni
-    f0, A0, B0, o0 = mix_node(nt, 'MULTIPLY'); f0.default_value = TONE_VAR
+    f0, A0, B0, o0 = mix_node(nt, 'MULTIPLY'); f0.default_value = 0.0 if MONO else TONE_VAR
     nt.links.new(base.outputs[0], A0); nt.links.new(tone, B0)
     rust = noise_mask(nt, tc, 1.4, 8.0, 0.78 - 0.14 * RUST, 0.84 - 0.14 * RUST)   # rzadkie plamy rdzy
     f1, A1, B1, o1 = mix_node(nt); B1.default_value = lin((0x6e, 0x36, 0x1c))
@@ -270,8 +310,8 @@ def panel_material(name, col):
     f2.default_value = 0.0
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 0.6
     nt.links.new(dirt, mul.inputs[0]); nt.links.new(mul.outputs[0], f2)
-    out_c = o2
-    if GRIME > 0:
+    out_c = base.outputs[0] if MONO else o2
+    if GRIME > 0 and not MONO:
         try:                                                            # v13: zacieki (pionowe smugi) i brud w szczelinach (AO)
             mp = nt.nodes.new('ShaderNodeMapping'); nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
             mp.inputs['Scale'].default_value = (9.0, 0.7, 1.0)
@@ -300,7 +340,7 @@ def panel_material(name, col):
             nt.links.new(dt.outputs['Value'], ed.inputs[0])
             ew = nt.nodes.new('ShaderNodeMath'); ew.operation = 'MULTIPLY'; ew.inputs[1].default_value = EDGE_WEAR; ew.use_clamp = True
             nt.links.new(ed.outputs[0], ew.inputs[0])
-            f5, A5, B5, o5 = mix_node(nt); B5.default_value = lin(shade(col, 2.6))
+            f5, A5, B5, o5 = mix_node(nt); B5.default_value = gray(EDGE_K) if MONO else lin(shade(col, 2.6))
             nt.links.new(ew.outputs[0], f5); nt.links.new(out_c, A5); out_c = o5
             nrm = bv.outputs['Normal']
             if PANEL_BUMP > 0:                                          # v17: wgniecenia i drobne rysy – łapią światło w grze
@@ -320,24 +360,37 @@ def panel_material(name, col):
             print("PLANETA: krawędzie / wgniecenia – pomijam:", e)
     nt.links.new(out_c, b.inputs['Base Color'])
     rr = nt.nodes.new('ShaderNodeMath'); rr.operation = 'ADD'; rr.inputs[1].default_value = 0.5   # rdza matowa
-    nt.links.new(rust, rr.inputs[0]); nt.links.new(rr.outputs[0], b.inputs['Roughness'])
+    if not MONO:
+        nt.links.new(rust, rr.inputs[0]); nt.links.new(rr.outputs[0], b.inputs['Roughness'])
     return m
 
-def paint_material(name, col, under, metal=0.2, rough=0.75):
+def paint_material(name, col, under, metal=0.2, rough=0.75, wear=WEAR):
     """farba napisów: odpryski i przetarcia odsłaniają płytę"""
     m, nt, b = new_mat(name)
-    set_in(b, ["Metallic"], metal); set_in(b, ["Roughness"], rough)
+    set_in(b, ["Metallic"], 0.0 if MONO else metal); set_in(b, ["Roughness"], rough)
+    m["PL_klasa"] = 0.5
     tc = nt.nodes.new('ShaderNodeNewGeometry').outputs['Position']   # współrzędne świata – każdy napis zużyty inaczej
-    chips = noise_mask(nt, tc, 26.0, 12.0, 0.38 + 0.12 * WEAR, 0.44 + 0.12 * WEAR)
-    worn = noise_mask(nt, tc, 2.2, 4.0, 0.25 + 0.3 * WEAR, 0.5 + 0.3 * WEAR)
+    chips = noise_mask(nt, tc, 26.0, 12.0, 0.38 + 0.12 * wear, 0.44 + 0.12 * wear)
+    worn = noise_mask(nt, tc, 2.2, 4.0, max(0.0, 0.25 + 0.3 * wear), max(0.05, 0.5 + 0.3 * wear))
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     nt.links.new(chips, mul.inputs[0]); nt.links.new(worn, mul.inputs[1])
     f, A, B, out = mix_node(nt); A.default_value = lin(under); B.default_value = lin(col)
+    if MONO:
+        A.default_value = gray()
+        if name != "PL_sekcja":                                        # nazwy sekcji zostają w swoim kolorze
+            B.default_value = gray(PAINT_K)
+    mul.name = "PL_farba"
     nt.links.new(mul.outputs[0], f); nt.links.new(out, b.inputs['Base Color'])
     return m
 
 def plain_material(name, col, metal=0.0, rough=0.9):
     m, nt, b = new_mat(name)
+    own = not MONO or name in ("PL_grunt", "PL_kamien")               # planeta zostaje w swoim kolorze
+    m["PL_klasa"] = 0.0 if own else 0.5
+    if not own:
+        set_in(b, ["Base Color"], gray(SEAM_K if name == "PL_szczelina" else 1.0)); set_in(b, ["Metallic"], 0.0)
+        set_in(b, ["Roughness"], 0.9)
+        return m
     set_in(b, ["Base Color"], lin(col)); set_in(b, ["Metallic"], metal); set_in(b, ["Roughness"], rough)
     return m
 
@@ -346,12 +399,12 @@ def shade(c, k):
 
 MATS = {
     'ground': plain_material("PL_grunt", GROUND, 0.0, 0.95),
-    'p0': panel_material("PL_plyta_0", shade(PANEL, 0.92)),
-    'p1': panel_material("PL_plyta_1", PANEL),
-    'p2': panel_material("PL_plyta_2", shade(PANEL, 1.08)),
+    'p0': panel_material("PL_plyta_0", shade(PANEL, 0.92), gloss=True),
+    'p1': panel_material("PL_plyta_1", PANEL, gloss=True),
+    'p2': panel_material("PL_plyta_2", shade(PANEL, 1.08), gloss=True),
     'label': paint_material("PL_napis", LABEL_COL, PANEL, 0.55, 0.5),   # v13: odbija jak płyta, więc ciemniejszy kolor = ciemniejszy napis
     'mk_hr': paint_material("PL_znak_H", (0xb0, 0x26, 0x22), PANEL),
-    'section': paint_material("PL_sekcja", SECTION_COL, PANEL),
+    'section': paint_material("PL_sekcja", SECTION_COL, PANEL, wear=SEC_WEAR),
     'mk_y': paint_material("PL_znak_zolty", (0xc2, 0x9c, 0x32), PANEL),
     'mk_w': paint_material("PL_znak_bialy", (0xb4, 0xb4, 0xae), PANEL),
     'mk_r': paint_material("PL_znak_czerwony", (0x9c, 0x2c, 0x24), PANEL),
@@ -375,6 +428,8 @@ for _i, _c in enumerate(SHIP_COLS):
     MATS['sh%d' % _i] = panel_material("PL_statek_%d" % _i, _c)
 for _i, _c in enumerate(VEH_COLS):
     MATS['vh%d' % _i] = panel_material("PL_pojazd_%d" % _i, _c)
+if MONO:                                                               # drugi kolor w parach pasów = kolor płyty, inaczej wzór by zniknął
+    MATS['mk_b'] = plain_material("PL_znak_niebieski", PANEL); MATS['mk_k'] = plain_material("PL_znak_czarny", PANEL)
 MATS['glass'] = plain_material("PL_szyba", (0x14, 0x1c, 0x26), 0.6, 0.15)
 for _i, _c in enumerate(CONT_COLS):
     MATS['ct%d' % _i] = panel_material("PL_kontener_%d" % _i, _c)
@@ -531,8 +586,8 @@ try:
 except Exception:
     mnoise = None
 gbm = bm_of('ground')
-bmesh.ops.create_grid(gbm, x_segments=90, y_segments=int(Y_END / 0.15), size=1.0,
-                      matrix=Matrix.Translation((0, Y_END / 2, 0)) @ Matrix.Diagonal((HW + 0.5, Y_END / 2 + 0.5, 1, 1)))
+bmesh.ops.create_grid(gbm, x_segments=int(GROUND_HW / 0.1), y_segments=int(Y_END / 0.2), size=1.0,
+                      matrix=Matrix.Translation((0, Y_END / 2, 0)) @ Matrix.Diagonal((GROUND_HW, Y_END / 2 + 0.5, 1, 1)))
 for v in gbm.verts:
     n_ = mnoise.fractal(Vector((v.co.x * 0.6, v.co.y * 0.6, 3.0)), 0.6, 2.0, 4) if mnoise else 0.0
     v.co.z = -0.12 + 0.05 * n_
@@ -928,6 +983,8 @@ for ex, ey, o in ENDS:
 VEHICLES = []
 VDIM = {'truck': (0.52, 0.2), 'jeep': (0.3, 0.17), 'apc': (0.44, 0.21)}
 def vehicle(t, cx, cy, ang, col):
+    if not VEH_STATIC:
+        return
     L, Wd = VDIM[t]; ux, uy = math.cos(ang), math.sin(ang)
     P = lambda f, l=0.0: (cx + ux * f - uy * l, cy + uy * f + ux * l)
     key = 'vh%d' % col; z = PANEL_TOP
@@ -1353,8 +1410,39 @@ def panel_details(p, z):
                     flat('seam', x_, y_, x_ + 0.12, y_ + L_, z + 0.002); t_ = y_ + 0.02
                     while t_ < y_ + L_ - 0.3:
                         box('metal', x_ + 0.015, t_, x_ + 0.105, t_ + 0.26, z, z + 0.006); t_ += 0.3
+TXS = []; rnd_tx = random.Random(SEED + 21)
+def beam(key, P, Q, t):                                            # belka o przekroju t × t między dwoma punktami
+    P, Q = Vector(P), Vector(Q); d_ = Q - P
+    bmesh.ops.create_cube(bm_of(key), size=1.0, matrix=Matrix.Translation((P + Q) / 2) @ d_.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((t, t, d_.length, 1)))
+def station(x, y, z):
+    """v20: stacja nadawcza – fundament, szafa z aparaturą, zwężająca się kratownica, panele nadawcze, iglica"""
+    hx = rnd_tx.uniform(*TX_H); hm = hx - 0.22; r0, r1 = 0.17, 0.06
+    box('concrete', x - 0.32, y - 0.32, x + 0.32, y + 0.32, z, z + 0.06)
+    sx = rnd_tx.choice([-1, 1])
+    box('cdark', x + sx * 0.3 - 0.08, y - 0.24, x + sx * 0.3 + 0.08, y + 0.02, z + 0.06, z + 0.3)
+    cor = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    def at(c, h):
+        r = r0 + (r1 - r0) * h / hm
+        return (x + c[0] * r, y + c[1] * r, z + h)
+    for c in cor:
+        beam('metal', at(c, 0.0), at(c, hm), 0.034)
+    n = 5; hs = [hm * (1 - (1 - i / n) ** 1.25) for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for k in range(4):
+            a_, b_ = cor[k], cor[(k + 1) % 4]
+            beam('metal', at(a_, hs[i]), at(b_, hs[i]), 0.022)
+            beam('metal', at(a_ if i % 2 else b_, hs[i - 1]), at(b_ if i % 2 else a_, hs[i]), 0.02)
+    cyl('cdark', x, y, z + hm, z + hm + 0.03, 0.13, 16)                        # pomost
+    cyl('metal', x, y, z + hm, z + hx, 0.022, 10)                              # iglica
+    a0 = rnd_tx.uniform(0, math.pi)
+    for i in range(3):                                                         # pionowe panele nadawcze
+        a_ = a0 + i * 2 * math.pi / 3
+        obox('ft0', x + math.cos(a_) * 0.17, y + math.sin(a_) * 0.17, a_, 0.04, 0.12, z + hm - 0.42, z + hm - 0.04)
+        beam('cdark', (x, y, z + hm - 0.2), (x + math.cos(a_) * 0.16, y + math.sin(a_) * 0.16, z + hm - 0.2), 0.025)
+    TXS.append((x, y, z + hx))
+    STRUCTS.append(dict(type='transmitter', x=round((x + HW) * 100), y=round(y * 100), h=round(hx * 100)))
 def structure(p, z):
-    # wysoka konstrukcja na płycie: komin, estakada rur, maszt, antena (długie cienie, głębia)
+    # wysoka konstrukcja na płycie: komin, estakada rur, stacja nadawcza (długie cienie, głębia)
     w, h = p['xb'] - p['xa'], p['yb'] - p['ya']; cx_, cy_ = (p['xa'] + p['xb']) / 2, (p['ya'] + p['yb']) / 2
     t = rnd.choices(['stack', 'pipes', 'mast', 'dish'], [0.3, 0.3, 0.2, 0.2])[0]
     if t == 'stack':
@@ -1394,25 +1482,13 @@ def structure(p, z):
         x_, y_ = cx_ + rnd.uniform(-w / 4, w / 4), cy_ + rnd.uniform(-h / 4, h / 4); hx = rnd.uniform(2.2, 3.2)
         if not detail_ok(p, x_ - 0.35, y_ - 0.35, x_ + 0.35, y_ + 0.35, z):
             return
-        box('concrete', x_ - 0.25, y_ - 0.25, x_ + 0.25, y_ + 0.25, z, z + 0.06)
-        for dx_, dy_ in ((-0.07, -0.07), (0.07, -0.07), (-0.07, 0.07), (0.07, 0.07)):
-            box('cdark', x_ + dx_ - 0.015, y_ + dy_ - 0.015, x_ + dx_ + 0.015, y_ + dy_ + 0.015, z, z + hx)
-        zz = z + 0.4
-        while zz < z + hx:
-            box('cdark', x_ - 0.09, y_ - 0.09, x_ + 0.09, y_ + 0.09, zz, zz + 0.02); zz += 0.4
-        box('metal', x_ - 0.35, y_ - 0.02, x_ + 0.35, y_ + 0.02, z + hx - 0.4, z + hx - 0.37)
-        cyl('mk_hr', x_, y_, z + hx, z + hx + 0.05, 0.035, 10)                  # czerwone światło
-        STRUCTS.append(dict(type='mast', x=round((x_ + HW) * 100), y=round(y_ * 100), h=round(hx * 100)))
+        station(x_, y_, z)
     else:
         x_, y_ = cx_, cy_; r = min(w, h) * 0.28
         if not detail_ok(p, x_ - r - 0.1, y_ - r - 0.1, x_ + r + 0.1, y_ + r + 0.1, z):
             return
-        box('concrete', x_ - r * 0.5, y_ - r * 0.5, x_ + r * 0.5, y_ + r * 0.5, z, z + 0.12)
-        cyl('cdark', x_, y_, z + 0.12, z + 0.6, 0.06, 12)
-        a_ = rnd.uniform(0, 2 * math.pi)
-        bmesh.ops.create_cone(bm_of('ft0'), cap_ends=True, segments=28, radius1=r, radius2=r * 0.15, depth=r * 0.4,
-                              matrix=Matrix.Translation((x_, y_, z + 0.6 + r * 0.45)) @ Matrix.Rotation(a_, 4, 'Z') @ Matrix.Rotation(math.radians(140), 4, 'X'))
-        STRUCTS.append(dict(type='dish', x=round((x_ + HW) * 100), y=round(y_ * 100), h=round((0.6 + r) * 100)))
+        rnd.uniform(0, 2 * math.pi)                                # (dawny obrót anteny – układ reszty planszy bez zmian)
+        station(x_, y_, z)
 for p in sorted([q for q in PANELS if not q.get('dead')], key=lambda q: (q['r'], q['c'])):
     p['top'] = PANEL_TOP
     if p['kind'] == 'plain' and p['id'] not in ROADP:
@@ -1460,6 +1536,13 @@ for r in range(MROWS):
                 bmesh.ops.create_icosphere(bm_of('rock'), subdivisions=1, radius=rr,
                     matrix=Matrix.Translation((x0 + (c + rnd.uniform(0.15, 0.85)) * M, (r + rnd.uniform(0.15, 0.85)) * M, -0.1)) @ Matrix.Diagonal((1, rnd.uniform(0.6, 1.2), 0.5, 1)))
 
+# v20: kamienie na gruncie po bokach planszy (osobny generator – układ reszty planszy bez zmian)
+rnd_s = random.Random(SEED + 20)
+for _ in range(int(2 * (GROUND_HW - HW) * Y_END * 0.3)):
+    rr = rnd_s.uniform(0.05, 0.22); sx_ = rnd_s.choice([-1, 1]) * rnd_s.uniform(HW + 0.25, GROUND_HW - 0.2)
+    bmesh.ops.create_icosphere(bm_of('rock'), subdivisions=1, radius=rr,
+        matrix=Matrix.Translation((sx_, rnd_s.uniform(0, Y_END), -0.1)) @ Matrix.Diagonal((1, rnd_s.uniform(0.6, 1.2), 0.5, 1)))
+
 # ---------- napis sekcji: blok w lewym dolnym rogu płyty, znak „>” tuż za blokiem ----------
 names = list(TESTERS); rnd.shuffle(names)
 SEC_OUT = []
@@ -1488,6 +1571,7 @@ for k in range(1, SECTIONS + 1):
 
 # ---------- v16: siatki → kawałki planszy statycznej (ST_NN) i osobne obiekty do zniszczenia (DS_…) ----------
 N_CH = int(math.ceil(Y_END / CHUNK_LEN))
+GRCH = [[bmesh.new(), {}] for _ in range(N_CH)]                   # v20: grunt osobno
 CH = [[bmesh.new(), {}] for _ in range(N_CH)]                     # kawałek: siatka + {klucz materiału: indeks}
 def chunk_of(y):
     return min(N_CH - 1, max(0, int(y // CHUNK_LEN)))
@@ -1512,7 +1596,7 @@ def split_static(src, key):
         if key == 'ground' and under_panel(fc.x, fc.y):            # grunt pod płytami niewidoczny – nie zajmuje tekstury
             continue
         ci = chunk_of(fc.y)
-        dst, keys = CH[ci]
+        dst, keys = GRCH[ci] if key == 'ground' else CH[ci]
         mi = keys.setdefault(key, len(keys))
         vm = vms.setdefault(ci, {})
         vs = []
@@ -1574,6 +1658,16 @@ for ci, (bm, keys) in enumerate(CH):
     if len(bm.faces) == 0:
         bm.free(); continue
     STATIC[ci] = make_obj("ST_%02d" % (ci + 1), bm, keys)
+GRD = {}                                                           # v20: grunt GR_NN, UV = rzut z góry (równa gęstość, bez szwów)
+for ci, (bm, keys) in enumerate(GRCH):
+    if len(bm.faces) == 0:
+        bm.free(); continue
+    xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; e_ = 3.0 / GR_RES
+    gx0, gx1, gy0, gy1 = min(xs), max(xs), min(ys), max(ys)
+    ob = GRD[ci] = make_obj("GR_%02d" % (ci + 1), bm, keys); me = ob.data; uvl = me.uv_layers[0].data
+    for lp in me.loops:
+        co = me.vertices[lp.vertex_index].co
+        uvl[lp.index].uv = (e_ + (1 - 2 * e_) * (co.x - gx0) / (gx1 - gx0), e_ + (1 - 2 * e_) * (co.y - gy0) / (gy1 - gy0))
 DS = {}                                                            # nazwa → dict(ob, chunk, center, size, type)
 for g_, parts in GROUPS.items():
     bm = bmesh.new(); keys = {}
@@ -1602,7 +1696,7 @@ for li in [l_ for l_ in bpy.data.lights if l_.name.startswith("PL_lampa") and l_
     bpy.data.lights.remove(li)
 for i_, L_ in enumerate(LAMPS):                                    # sztuczne światło placów kontenerów (z narożnika)
     ld = bpy.data.lights.new("PL_lampa_%d" % i_, LAMP_TYPE)
-    ld.energy = LAMP_POWER; ld.color = LAMP_COL
+    ld.energy = LAMP_POWER; ld.color = (1.0, 1.0, 1.0) if MONO else LAMP_COL
     if LAMP_TYPE == 'SPOT':
         ld.spot_size = math.radians(LAMP_SPREAD); ld.spot_blend = 0.5
     ld.shadow_soft_size = 0.08
@@ -1674,7 +1768,7 @@ except Exception:
 
 os.makedirs(OUT_DIR, exist_ok=True); os.makedirs(GODOT_DIR, exist_ok=True)
 with open(os.path.join(OUT_DIR, "przedpole_info.json"), "w", encoding="utf-8") as f:
-    json.dump({"version": "v17", "chunks": len(STATIC), "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "structures": STRUCTS, "module_m": MODULE, "panels": len([q for q in PANELS if not q.get("dead")]), "merged_road_panels": MERGED, "holes_cells": holes,
+    json.dump({"version": "v20", "chunks": len(STATIC), "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "structures": STRUCTS, "module_m": MODULE, "panels": len([q for q in PANELS if not q.get("dead")]), "merged_road_panels": MERGED, "holes_cells": holes,
                "roads": len(LINES), "joints": len(JOINTS), "end_plates": len(ENDS), "ships": SHIPS, "vehicles": VEHICLES, "yards": YARDS, "fuel_yards": FUEL_YARDS, "fuel_objects": FUELS, "containers": CONTS, "lamps": len(LAMPS), "road_marks": {z: ROAD_LOG.count(z) for z in set(ROAD_LOG)},
                "facilities": [dict(kind=f_['kind'], section=f_['sec'], quad=f_['quad'], x=round((x0 + (f_['c'] + f_['w'] / 2) * M + HW) * 100),
                                    y=round((f_['r'] + f_['h'] / 2) * M * 100)) for f_ in FAC],
@@ -1723,7 +1817,128 @@ def bake_op(type_, passes, y_mid):
 def pix(img):
     a = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(a)
     return a.reshape(-1, 4)
+def emit_bake(socket, img, y_mid):
+    """v18: wartość jednego wejścia materiału (kolor, chropowatość, metal) wypalona przez emisję – bez światła"""
+    saved = []
+    for m_, n_ in TGT:
+        nt_ = m_.node_tree
+        b_ = next((n for n in nt_.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        o_ = next((n for n in nt_.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output), None) or next((n for n in nt_.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+        if not b_ or not o_:
+            continue
+        old_src = o_.inputs['Surface'].links[0].from_socket if o_.inputs['Surface'].is_linked else None
+        em = nt_.nodes.new('ShaderNodeEmission'); em.name = "PL_tmp_emis"
+        inp = b_.inputs[socket]
+        if inp.is_linked:
+            nt_.links.new(inp.links[0].from_socket, em.inputs['Color'])
+        else:
+            v = inp.default_value
+            em.inputs['Color'].default_value = (v, v, v, 1.0) if isinstance(v, float) else tuple(v)
+        nt_.links.new(em.outputs[0], o_.inputs['Surface'])
+        saved.append((nt_, em, o_, old_src))
+    target(img); bake_op('EMIT', set(), y_mid)
+    for nt_, em, o_, old_src in saved:
+        nt_.nodes.remove(em)
+        if old_src is not None:
+            nt_.links.new(old_src, o_.inputs['Surface'])
+def bake_pbr(objs, img, y_mid):
+    """v18: same materiały dla światła na żywo w grze: kolor (glb) + _orm.png (R = zacienienie szczelin, G = chropowatość,
+    B = metal) + _nrm.png (nierówności w przestrzeni stycznej, jak w Godocie)"""
+    select_only(objs); aim(y_mid)
+    emit_bake('Base Color', img, y_mid)
+    img.filepath_raw = os.path.join(OUT_DIR, img.name + ".png"); img.file_format = 'PNG'; img.save()
+    res = img.size[0]; tmp = {}
+    for k_ in ('Roughness', 'Metallic'):
+        t_ = bpy.data.images.new("PL_tmp_%s" % k_, res, res, alpha=False, float_buffer=True)
+        emit_bake(k_, t_, y_mid); tmp[k_] = t_
+    t_ = bpy.data.images.new("PL_tmp_AO", res, res, alpha=False, float_buffer=True)
+    target(t_); bake_op('AO', set(), y_mid); tmp['AO'] = t_
+    out = np.ones((res * res, 4), np.float32)
+    out[:, 0] = np.clip(pix(tmp['AO'])[:, 0], 0, 1)
+    out[:, 1] = np.clip(pix(tmp['Roughness'])[:, 0], 0, 1)
+    out[:, 2] = np.clip(pix(tmp['Metallic'])[:, 0], 0, 1)
+    oi = bpy.data.images.new(img.name + "_orm", res, res, alpha=False)
+    oi.colorspace_settings.name = 'Non-Color'; oi.pixels.foreach_set(out.ravel())
+    oi.filepath_raw = os.path.join(GODOT_DIR, oi.name + ".png"); oi.file_format = 'PNG'; oi.save()
+    ni = bpy.data.images.new(img.name + "_nrm", res, res, alpha=False)
+    ni.colorspace_settings.name = 'Non-Color'
+    target(ni)
+    bpy.ops.object.bake(**op_args(bpy.ops.object.bake, type='NORMAL', normal_space='TANGENT', margin=BAKE_MARGIN, use_clear=True,
+                                  target='IMAGE_TEXTURES', use_selected_to_active=False))
+    ni.filepath_raw = os.path.join(GODOT_DIR, ni.name + ".png"); ni.file_format = 'PNG'; ni.save()
+    for t_ in list(tmp.values()) + [oi, ni]:
+        bpy.data.images.remove(t_)
+def class_bake(img, y_mid):
+    """v19: R = farba (z odpryskami), G = rodzaj powierzchni (PL_klasa) – wypalone przez emisję, bez światła"""
+    saved = []
+    for m_, n_ in TGT:
+        nt_ = m_.node_tree
+        o_ = next(n for n in nt_.nodes if n.type == 'OUTPUT_MATERIAL')
+        old_src = o_.inputs['Surface'].links[0].from_socket
+        em = nt_.nodes.new('ShaderNodeEmission'); cc = nt_.nodes.new('ShaderNodeCombineXYZ')
+        cc.inputs[1].default_value = m_.get("PL_klasa", 0.5)
+        fp = nt_.nodes.get("PL_farba")
+        if fp:
+            nt_.links.new(fp.outputs[0], cc.inputs[0])
+        nt_.links.new(cc.outputs[0], em.inputs['Color']); nt_.links.new(em.outputs[0], o_.inputs['Surface'])
+        saved.append((nt_, em, cc, o_, old_src))
+    target(img); bake_op('EMIT', set(), y_mid)
+    for nt_, em, cc, o_, old_src in saved:
+        nt_.nodes.remove(em); nt_.nodes.remove(cc); nt_.links.new(old_src, o_.inputs['Surface'])
+def fill_under(rgb, cls, up, steps=70):
+    """v19: pod farbą i kratkami płyta wypala się na czarno i ta czerń wychodzi spod krawędzi napisów jako obwódka –
+    zasłonięte miejsca na wierzchu płyt wypełniamy kolorem z otoczenia"""
+    def grow(m):
+        o = m.copy()
+        o[1:] |= m[:-1]; o[:-1] |= m[1:]; o[:, 1:] |= m[:, :-1]; o[:, :-1] |= m[:, 1:]
+        return o
+    top = (cls > 0.9) & (up > 0.97)
+    hole = top & (rgb[:, :, :3].max(axis=2) < 0.12)
+    hole = grow(grow(grow(hole))) & top
+    ok = (top & ~hole).astype(np.float32); out = rgb.copy(); out[hole] = 0.0
+    for _ in range(steps):
+        if not (hole & (ok == 0)).any():
+            break
+        acc = np.zeros_like(out); w = np.zeros_like(ok); src = out * ok[:, :, None]
+        acc[1:] += src[:-1]; w[1:] += ok[:-1]; acc[:-1] += src[1:]; w[:-1] += ok[1:]
+        acc[:, 1:] += src[:, :-1]; w[:, 1:] += ok[:, :-1]; acc[:, :-1] += src[:, 1:]; w[:, :-1] += ok[:, 1:]
+        new = hole & (ok == 0) & (w > 0)
+        out[new] = acc[new] / w[new][:, None]; ok[new] = 1.0
+    left = hole & (ok == 0); out[left] = rgb[left]
+    return out
+def bake_mono(objs, img, y_mid):
+    res = img.size[0]
+    target(img); aim(y_mid); select_only(objs)
+    bake_op('COMBINED', PASSES, y_mid)
+    t_ = bpy.data.images.new("PL_tmp_slonce", res, res, alpha=False, float_buffer=True)
+    target(t_); bake_op('DIFFUSE', {'DIRECT'}, y_mid)
+    smp = scn.cycles.samples; scn.cycles.samples = min(smp, 16)        # mapy bez światła nie potrzebują wielu próbek
+    k_ = bpy.data.images.new("PL_tmp_klasa", res, res, alpha=False, float_buffer=True)
+    class_bake(k_, y_mid)
+    kp = pix(k_); out = np.ones((res * res, 4), np.float32)
+    out[:, 0] = np.clip(kp[:, 0], 0, 1); out[:, 1] = np.clip(kp[:, 1], 0, 1)
+    out[:, 2] = np.clip(pix(t_)[:, 0] / max(SUN, 0.001), 0, 1)
+    mi = bpy.data.images.new(img.name + "_mat", res, res, alpha=False); mi.colorspace_settings.name = 'Non-Color'
+    ni = bpy.data.images.new(img.name + "_nrm", res, res, alpha=False); ni.colorspace_settings.name = 'Non-Color'
+    target(ni)
+    bpy.ops.object.bake(**op_args(bpy.ops.object.bake, type='NORMAL', normal_space='OBJECT', margin=BAKE_MARGIN, use_clear=True,
+                                  target='IMAGE_TEXTURES', use_selected_to_active=False))
+    ni.filepath_raw = os.path.join(GODOT_DIR, ni.name + ".png"); ni.file_format = 'PNG'; ni.save()
+    up = pix(ni)[:, 2].reshape(res, res); cls = kp[:, 1].reshape(res, res)
+    col_ = fill_under(pix(img).reshape(res, res, 4), cls, up)
+    img.pixels.foreach_set(col_.ravel()); img.update()
+    img.filepath_raw = os.path.join(OUT_DIR, img.name + ".png"); img.file_format = 'PNG'; img.save()
+    sun_ = fill_under(np.repeat(out[:, 2].reshape(res, res, 1), 3, axis=2), cls, up); out[:, 2] = sun_[:, :, 0].ravel()
+    mi.pixels.foreach_set(out.ravel())
+    mi.filepath_raw = os.path.join(GODOT_DIR, mi.name + ".png"); mi.file_format = 'PNG'; mi.save()
+    scn.cycles.samples = smp
+    for i_ in (t_, k_, mi, ni):
+        bpy.data.images.remove(i_)
 def bake(objs, img, y_mid):
+    if MONO and BAKE_MODE == 'LIGHT':
+        return bake_mono(objs, img, y_mid)
+    if BAKE_MODE == 'PBR':
+        return bake_pbr(objs, img, y_mid)
     target(img); aim(y_mid); select_only(objs)
     bake_op('COMBINED', PASSES, y_mid)
     img.filepath_raw = os.path.join(OUT_DIR, img.name + ".png"); img.file_format = 'PNG'; img.save()
@@ -1777,6 +1992,12 @@ for ci in todo:                                                   # 1) plansza s
     bake([ob], img, y_mid)
     FINAL.append((ob, baked_mat("BK_" + ob.name, img)))
     print("PLANETA: wypalony %s (%.0f s)" % (ob.name, time.time() - t0))
+    if ci in GRD:                                                  # v20: grunt – samo światło i własny kolor, bez map materiału
+        gob = GRD[ci]; img = new_img("przedpole_%s" % gob.name, GR_RES)
+        target(img); aim(y_mid); select_only([gob]); bake_op('COMBINED', PASSES, y_mid)
+        img.filepath_raw = os.path.join(OUT_DIR, img.name + ".png"); img.file_format = 'PNG'; img.save()
+        FINAL.append((gob, baked_mat("BK_" + gob.name, img)))
+        print("PLANETA: wypalony %s (%.0f s)" % (gob.name, time.time() - t0))
 for d_ in DS.values():
     d_['ob'].hide_render = False
 for ci in todo:                                                   # 2) obiekty do zniszczenia – wspólna tekstura na kawałek
@@ -1807,7 +2028,7 @@ bpy.ops.export_scene.gltf(**op_args(bpy.ops.export_scene.gltf, filepath=glb, exp
 def gd(v):                                                        # Blender (x, y, z) → Godot (x, z, −y)
     return [round(v[0], 3), round(v[2], 3), round(-v[1], 3)]
 with open(os.path.join(GODOT_DIR, "przedpole_godot.json"), "w", encoding="utf-8") as f:
-    json.dump({"version": "v17", "seed": SEED, "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "width_m": WIDTH,
+    json.dump({"version": "v20", "road": [gd((x_, y_, PANEL_TOP)) for x_, y_ in LINES[0]["pts"]], "road_w_m": ROAD_W, "transmitters": [gd(q) for q in TXS], "section_len_m": SEC_LEN, "sections": SECTIONS, "mode": BAKE_MODE, "lamps": [dict(pos=gd((L_["x"], L_["y"], L_["z"])), color=list(LAMP_COL), power_w=LAMP_POWER) for L_ in LAMPS], "sun_dir_blender": list(SUN_DIR), "sun_w": SUN, "hdri": HDRI, "hdri_strength": HDRI_STRENGTH, "seed": SEED, "chunk_len_m": CHUNK_LEN, "zone_len_m": round(ZONE_LEN, 3), "width_m": WIDTH,
                "axes": "Godot: x w prawo, y w górę, lot w stronę -z; pos = środek podstawy obiektu",
                "chunks": [dict(name=STATIC[ci].name, z0=round(-ci * CHUNK_LEN, 3), z1=round(-(ci + 1) * CHUNK_LEN, 3)) for ci in todo],
                "objects": [dict(name=n_, type=d_['type'], chunk=d_['chunk'] + 1, pos=gd(d_['center']),

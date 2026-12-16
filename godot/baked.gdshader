@@ -26,10 +26,13 @@ uniform float neutral = 0.18;         // szarość w wypaleniu (NEUTRAL w skrypc
 uniform float mono_k = 0.25;           // jasność terenu
 uniform float paint_k = 1.8;          // dodatkowa jasność napisów i pasów (w wypaleniu są już 2× jaśniejsze od płyt)
 uniform float planet_k = 0.85;        // przyciemnienie gruntu planety i nazw sekcji
-uniform float gloss_k = 0.2;          // siła połysku płyt
+uniform float gloss_k = 0.3;          // siła połysku płyt
 uniform float gloss_tint = 1.0;       // ile koloru płyty w odbiciu (0 = białe odbicie rozjaśnia granat na szaro)
-uniform float plate_rough = 0.45;     // chropowatość płyt: mniej = ostrzejsze odbicie nieba (szkło ok. 0,1)
-uniform float bump_k = 1.0;           // siła wgnieceń i rys na płytach (0 = idealnie gładkie)
+uniform float plate_rough = 0.1;      // chropowatość płyt: mniej = ostrzejsze odbicie nieba (szkło ok. 0,1)
+uniform float bump_k = 0.0;           // siła wgnieceń i rys na płytach (0 = idealnie gładkie)
+uniform float section_k = 1.25;       // v1.0: jasność nazw sekcji
+uniform float streak_k = 1.1;         // v1.0: smugi światła przesuwające się po gładkich płytach (0 = bez)
+uniform bool own = false;             // v1.0: grunt planety (GR_NN) – zostaje w swoim kolorze
 varying vec3 v_tint;
 
 varying float v_rough;
@@ -46,10 +49,10 @@ void fragment() {
 	if (mono) {
 		// nazwy sekcji: zieleń rozpoznana z ostrej tekstury koloru
 		float green = smoothstep(1.15, 1.5, ALBEDO.g / max(max(ALBEDO.r, ALBEDO.b), 0.001));
-		float one = clamp(m.g * 2.0, 0.0, 1.0) * (1.0 - green);
+		float one = own ? 0.0 : clamp(m.g * 2.0, 0.0, 1.0) * (1.0 - green);
 		float lum = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
 		vec3 col = plate_col * (lum / neutral) * mono_k * mix(1.0, paint_k, m.r);
-		ALBEDO = mix(ALBEDO * planet_k, col, one);
+		ALBEDO = mix(ALBEDO * mix(planet_k, section_k, own ? 0.0 : green), col, one);
 		gloss = clamp(m.g * 2.0 - 1.0, 0.0, 1.0) * gloss_k;
 		v_tint = mix(vec3(1.0), plate_col / max(plate_col.b, 0.001), gloss_tint);
 		m.r = 0.13;
@@ -69,6 +72,12 @@ void fragment() {
 	vec2 suv = vec2(atan(r.x, -r.z) / 6.2831853 + 0.5, acos(clamp(r.y, -1.0, 1.0)) / 3.1415927);
 	vec3 e = textureLod(sky, suv, m.g * 7.0).rgb;
 	EMISSION = use_mat ? e * fres * env_k * occ * (1.0 - 0.6 * m.g) * gloss * v_tint : vec3(0.0);
+	if (mono && use_mat) {
+		// miękkie pasy światła w odbiciu: stoją względem kamery, więc przesuwają się po jadących płytach
+		float q = r.x * 1.1 + r.z * 0.75;
+		float st = exp(-pow((q - 0.02) / 0.035, 2.0)) + 0.6 * exp(-pow((q - 0.13) / 0.015, 2.0)) + 0.5 * exp(-pow((q + 0.24) / 0.05, 2.0));
+		EMISSION += st * streak_k * gloss * occ * plate_col * max(n.y, 0.0);
+	}
 	v_rough = clamp(m.g, 0.08, 1.0);
 	v_f0 = f0;
 	v_sun = m.b * occ * gloss;

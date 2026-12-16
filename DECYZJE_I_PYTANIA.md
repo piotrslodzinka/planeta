@@ -11,9 +11,16 @@ Najnowsze wpisy na górze. Historia sprzed wydzielenia gry: `GALAXY/DECYZJE_I_PY
 5. Ostateczna nazwa gry.
 6. Kolejne strefy planety.
 
-**Do zrobienia przy następnym dużym kroku (uwagi użytkownika do v0.9, 2026-12-16):** nazwy sekcji są nieczytelne – zmniejszyć stopień ich zniszczenia (w skrypcie v19 wspólny parametr WEAR; potrzebny osobny dla sekcji). Próby wyglądu robić na jednej sekcji, nie na całej strefie. Użytkownik chce płyt gładszych, szklistych: ziarno dają głównie wgniecenia i rysy z mapy nierówności; w `baked.gdshader` są pokrętła bump_k (0 = gładkie) i plate_rough, próba bez wypalania: `-- --persp --bump_k=0 --plate_rough=0.1 --gloss_k=0.5`.
-
 ## Decyzje
+
+13. **Błękitny = do zestrzelenia, nowa jednostka, ruch na ziemi (2026-12-16, prośba użytkownika, perspektywa v1.0, scena v20):**
+    - Anteny satelitarne usunięte; w ich miejscu stacje nadawcze z jaskrawym czerwonym światłem na szczycie. Nie można się o nie rozbić. Przyjąłem sam: wysokość 1,7–2 m (jak wysokie kominy; zbiorniki paliwa mają najwyżej 0,9 m), dawne maszty też zamienione na stacje.
+    - Błękitny (#70c4f3) oznacza od teraz obiekty do zestrzelenia: kontenery, zbiorniki, cysterny, pojazdy. Samo strzelanie do nich – później (użytkownik: „nie róbmy tego jeszcze”). Transportowce na lądowiskach zostały granatowe.
+    - Pojazdy (łazik, czołg) jeżdżą po głównej drodze, 2 na sekcję.
+    - Grunt planety szerszy (16 m zamiast 10 m) i z jednej tekstury, więc nie zmienia koloru po bokach.
+    - Nowa jednostka, nazwa robocza „Taran”: leci z góry na dół, co 2 s podwójny pocisk z dwóch działek na skrzydłach, 3 trafienia, 2 razy na sekcję; od 4. sekcji dwie obok siebie strzelają na zmianę (salwa co sekundę). Po zapętleniu mapy sekcje liczą się dalej, więc pary zostają. Przyjąłem sam: 300 punktów, zderzenie z nią niszczy statek gracza i zabiera jej jedno trafienie. Model własny z Blendera (`planeta_modele_v1.py`), prompt do Ideogramu nie był potrzebny.
+    - Myśliwce lecą przodem; wybuch przy co drugim zestrzeleniu, dymi 1 na 10, spalenizna w połowie upadków, wrak spadający na błękitny obiekt niszczy go (bez punktów). Stałe na górze `perspektywa.gd` (EXPL_P, SMOKE_P, SCORCH_P, DEATH_W).
+    - Uwagi do v0.9: nazwy sekcji prawie bez odprysków (SEC_WEAR), płyty gładkie (bump_k 0, plate_rough 0,1), do tego delikatne smugi światła (streak_k).
 
 12. **Teren w jednym kolorze (2026-12-15, decyzja użytkownika: plansza nie może dominować nad jednostkami powietrznymi):** wszystko na ziemi oprócz planety ma jeden kolor, granat #26265a. Płyty połyskują, wszystkie obiekty są w tym samym kolorze, ale matowe. Napisy, pasy dróg i oznaczenia lądowisk są trochę jaśniejsze od płyt, matowe, ze zniszczoną farbą. Bez rdzy i kurzu. Nazwy sekcji zostają w obecnym kolorze. Przyjąłem sam: w pasach dwukolorowych drugi kolor (czarny, niebieski) = kolor płyty; przetarte krawędzie płyt zostają jako jaśniejszy odcień tego samego koloru; światło lamp na placach białe zamiast pomarańczowego. Skrypt v19, perspektywa v0.9; odcień, jasność farby i połysk zmienia się w `baked.gdshader` bez wypalania.
 

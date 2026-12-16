@@ -17,21 +17,46 @@ extends "res://main.gd"
 #       wybuch w powietrzu, rozpad na kawałki, korkociąg.
 # v0.9: teren w jednym kolorze (granat #26265a): płyty połyskują, obiekty i farba matowe, farba trochę jaśniejsza, bez rdzy i kurzu;
 #       własny kolor mają tylko nazwy sekcji i grunt planety (scena z Blendera v19, kolor nakłada baked.gdshader).
+# v1.0: błękitny = obiekt do zestrzelenia (kontenery, zbiorniki, cysterny, pojazdy; na razie tylko kolor), pojazdy jeżdżą po drogach,
+#       stacje nadawcze z czerwonym światłem zamiast anten, szerszy grunt planety, gładkie płyty ze smugami światła (scena z Blendera v20);
+#       nowa jednostka „Taran” (opancerzona, 3 trafienia, podwójny strzał co 2 s; od 4. sekcji parami); myśliwce lecą przodem,
+#       rzadsze wybuchy, dym i spalenizna; spadający wrak niszczy błękitny obiekt, na który trafi.
 
-const VERSION_P := "próba perspektywy v0.9 – granatowy teren"
+const VERSION_P := "próba perspektywy v1.0"
+const EXPL_P := 0.5                   # v1.0: co drugi zestrzelony myśliwiec wybucha (błysk przy trafieniu, ogień przy upadku)
+const SMOKE_P := 0.1                  # v1.0: jeden na dziesięć wraków dymi (w locie i na ziemi)
+const SCORCH_P := 0.5                 # v1.0: spalenizna na ziemi w połowie upadków
+const MODELS := "res://assets/modele/modele.glb"   # v1.0: taran, lazik, czolg (skrypt planeta_modele_v1.py)
+const SCENE_JSON := "res://assets/przedpole_mono/przedpole_godot.json"
+const BLUE := Color("70c4f3")         # kolor obiektów do zestrzelenia
+const BLUE_K := 0.27                  # ich jasność na wypalonym świetle
+const SEC_M := 37.8                   # długość sekcji (m gruntu)
+const T_AT := [0.3, 0.72]             # „Taran”: w których miejscach sekcji nadlatuje (2 na sekcję)
+const T_PAIR_FROM := 4                # od której sekcji lecą dwa obok siebie
+const T_HP := 3                       # ile trafień wytrzymuje
+const T_SPEED := 165.0                # prędkość lotu w dół (jedn./s)
+const T_FIRE := 2.0                   # co ile sekund strzela (para na zmianę, czyli salwa co sekundę)
+const T_R := 64.0                     # promień trafienia
+const T_SCORE := 300
+const VEH_AT := [0.3, 0.75]           # pojazdy: 2 na sekcję
+const VEH_LANE := 0.15                # odsunięcie od osi drogi (prawy pas)
 const GROUND_Y := 0.22                # wysokość, na której rozbija się wrak (płyty Przedpola: 0,2 m nad gruntem)
 const FALL_G := 4.0                   # „grawitacja” spadania (m/s²) – mniej niż prawdziwa, żeby upadek trwał ok. 1,4 s
 const FALL_DRAG := 0.7                # wytracanie prędkości poziomej w locie (1/s)
 const WRECK_SMOKE := 2.5              # jak długo dymi wrak na ziemi (s)
 const MAX_FX := 900                   # najwięcej kłębów dymu/ognia naraz
-const DEATH_W := [30, 20, 20, 15, 15]   # szanse zakończeń: rozbicie, dym, wybuch w powietrzu, kawałki, korkociąg
+const DEATH_W := [35, 25, 10, 15, 15]   # szanse zakończeń: rozbicie, dym, wybuch w powietrzu, kawałki, korkociąg
 
 class Wreck:
 	var pos := Vector3.ZERO
 	var vel := Vector3.ZERO
 	var rot := Vector3.ZERO
 	var spin := Vector3.ZERO
-	var spr: Sprite3D
+	var spr: Node3D                    # myśliwiec = Sprite3D, „Taran” = model 3D
+	var smoky := false
+	var expl := true
+	var scorch := true
+	var size := 1.0
 	var crater: MeshInstance3D
 	var landed := false
 	var t := 0.0
@@ -40,6 +65,22 @@ class Wreck:
 	var g := FALL_G
 	var cpos := Vector3.ZERO           # korkociąg: środek spirali
 	var ang := 0.0
+
+class Taran:                          # v1.0: opancerzona jednostka
+	var pos := Vector2.ZERO
+	var hp := 3
+	var fire := 1.0
+	var flash := 0.0
+	var puff := 0.0
+	var node: Node3D
+
+class Veh:                            # v1.0: pojazd na drodze
+	var node: Node3D
+	var s0 := 0.0
+	var s := 0.0
+	var dir := 1.0
+	var spd := 0.5
+	var dead := false
 
 class Fx:                             # kłąb dymu, ognia albo odłamek
 	var pos := Vector3.ZERO
@@ -90,6 +131,18 @@ var last_death := -1
 var _fit_h := -1.0
 var k_scroll := 1.0                   # 1 = płaskie kafle; BL_K = scena 3D z Blendera
 var ds_nodes := {}                    # obiekty do zniszczenia ze sceny 3D: nazwa -> MeshInstance3D
+var blue_nodes: Array[MeshInstance3D] = []   # v1.0: obiekty do zestrzelenia
+var tarans: Array[Taran] = []
+var t_next := 0                       # która „Taran” z kolei w tym okrążeniu
+var laps_done := 0
+var last_scroll := 0.0
+var vehs: Array[Veh] = []
+var road: Curve3D
+var tx_glow: StandardMaterial3D
+var models := {}
+var flash_mat: StandardMaterial3D
+var char_mat: StandardMaterial3D
+var puff_tex: GradientTexture2D
 var live := false                     # v0.6: światło na żywo
 
 
@@ -108,6 +161,12 @@ func _ready() -> void:
 	_resize()
 	ship = Vector2(W / 2, H * 0.84)
 	target = ship
+	for a in OS.get_cmdline_user_args():   # test: --scroll=N zaczyna dalej na mapie (jednostki, sekcja = 3552)
+		if a.begins_with("--scroll="):
+			scroll = float(a.substr(9))
+			last_scroll = scroll
+			while t_next < 8 and (t_next / T_AT.size() + T_AT[t_next % T_AT.size()]) * SEC_M < _center_m():
+				t_next += 1
 
 
 # pole gry = to, co kamera widzi na wysokości lotu, od dołu ekranu do paska wyniku
@@ -299,6 +358,7 @@ func _build_world() -> void:
 	mm_parts.multimesh.use_colors = true
 	w3d = w3
 	_build_fx()
+	_build_units()
 
 
 # v0.8: kłęby dymu (półprzezroczyste) i ognia (świecące, dodawane) jako kwadraty zwrócone do kamery; plama po wraku
@@ -314,6 +374,7 @@ func _build_fx() -> void:
 	puff.fill_to = Vector2(0.5, 0.0)
 	puff.width = 64
 	puff.height = 64
+	puff_tex = puff
 	mm_smoke = _puff_mm(puff, false)
 	mm_fire = _puff_mm(puff, true)
 	mm_fire.multimesh.mesh.material.render_priority = 1
@@ -376,7 +437,11 @@ func _add_fx(arr: Array[Fx], pos: Vector3, vel: Vector3, life: float, s0: float,
 
 # zestrzelony myśliwiec: punkty i rozbłysk jak dotąd, ale maszyna nie znika – losowo jedno z kilku zakończeń
 func _kill_fighter(f: Fighter) -> void:
-	super._kill_fighter(f)
+	f.out = true
+	sq_killed += 1
+	score += 100
+	var expl := randf() < EXPL_P
+	_boom(f.pos, 26 if expl else 7, Color("ff8a1f"), 260.0 if expl else 150.0)
 	if w3d == null:
 		return
 	var kind := last_death
@@ -393,7 +458,17 @@ func _kill_fighter(f: Fighter) -> void:
 	var pos := _world(f.pos, 3.5)
 	var v := f.vel.limit_length(900.0)
 	var vel := Vector3(v.x / 100.0, 0.6, v.y / 100.0 - SCROLL / 100.0 * k_scroll)
-	var yaw := PI - (f.head - PI / 2)
+	if "--aim_ds" in OS.get_cmdline_user_args() and blue_nodes.size() > 0:   # test: wrak leci prosto na najbliższy błękitny obiekt
+		kind = 0
+		var best: MeshInstance3D = null
+		for n in blue_nodes:
+			if n.visible and (best == null or n.position.distance_to(pos) < best.position.distance_to(pos)):
+				best = n
+		if best.position.distance_to(pos) < 12.0:
+			var tt := 1.5
+			var kd := (1.0 - exp(-FALL_DRAG * tt)) / FALL_DRAG
+			vel = Vector3((best.position.x - pos.x) / kd, 0.6, (best.position.z - pos.z) / kd)
+	var yaw := PI / 2 - f.head
 	var dir := -1.0 if randf() < 0.5 else 1.0
 	match kind:
 		2:
@@ -406,8 +481,9 @@ func _kill_fighter(f: Fighter) -> void:
 				var qx := float(q % 2)
 				var qz := float(q / 2)
 				var w := _new_wreck(3, pos, vel, Vector3(0, yaw, f.roll))
-				w.spr.region_enabled = true
-				w.spr.region_rect = Rect2(qx * hw, qz * hh, hw, hh)
+				(w.spr as Sprite3D).region_enabled = true
+				(w.spr as Sprite3D).region_rect = Rect2(qx * hw, qz * hh, hw, hh)
+				w.smoky = w.smoky and q == 0
 				var off := Basis(Vector3.UP, yaw) * Vector3((qx - 0.5) * hw * ps, 0, (qz - 0.5) * hh * ps)
 				w.pos += off
 				w.vel += off.normalized() * randf_range(1.2, 2.2) + Vector3(0, randf_range(0.3, 1.2), 0)
@@ -427,7 +503,8 @@ func _kill_fighter(f: Fighter) -> void:
 				w.g = FALL_G * 0.6
 			else:
 				w.spin = Vector3(0.9 + randf() * 0.6, dir * (1.5 + randf() * 2.0), dir * (5.0 + randf() * 4.0))
-			for i in 2:
+			w.expl = expl
+			for i in (2 if expl else 0):
 				_add_fx(fire, pos, Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 0.2, 0.25, 0.5, Color(1.0, 0.55, 0.15, 0.6))
 
 
@@ -449,6 +526,8 @@ func _new_wreck(kind: int, pos: Vector3, vel: Vector3, rot: Vector3) -> Wreck:
 	s.rotation = rot
 	w3d.add_child(s)
 	w.spr = s
+	w.smoky = randf() < SMOKE_P
+	w.scorch = randf() < SCORCH_P
 	wrecks.append(w)
 	return w
 
@@ -484,37 +563,51 @@ func _crash(w: Wreck) -> void:
 	w.t = 0.0
 	w.pos.y = GROUND_Y
 	var p := w.pos
+	if w.spr is not Sprite3D:
+		w.spr.rotation = Vector3(0.12, w.rot.y, 0.16)
+		w.spr.position = Vector3(p.x, GROUND_Y + 0.05, p.z)
+		_burn(w.spr, 0.75)
+		_blast(p, 1.5)
+		w.crater = _scorch(p, 1.6)
+		return
 	w.spr.position = Vector3(p.x, GROUND_Y + 0.06, p.z)
 	w.spr.rotation = Vector3(0, w.rot.y, 0)
-	w.spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(w.spr as Sprite3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if w.kind == 3:
 		w.spr.modulate = Color(0.3, 0.25, 0.22)
 		for i in 2:
 			_add_fx(smoke, p + Vector3(0, 0.1, 0), Vector3(randf_range(-0.4, 0.4), 0.5, randf_range(-0.4, 0.4)), 0.7, 0.15, 0.4, Color(0.35, 0.32, 0.3, 0.35), 0.0, 1.5)
 		return
-	if w.kind == 1:
+	if w.kind == 1 or not w.expl:
 		w.spr.modulate = Color(0.32, 0.27, 0.25)
 		w.spr.scale = Vector3(0.95, 1, 0.85)
 		for i in 5:
 			var a := randf() * TAU
 			_add_fx(smoke, p + Vector3(0, 0.1, 0), Vector3(cos(a) * 1.2, 0.3, sin(a) * 1.2), randf_range(0.8, 1.2), 0.2, 0.6, Color(0.4, 0.37, 0.35, 0.35), 0.0, 2.5)
-		w.crater = _scorch(p, 0.55)
+		if w.scorch:
+			w.crater = _scorch(p, 0.55)
 		return
-	for i in 4:
-		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.3, 0.5), 0.3, 0.75, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.6), 0.0, 2.0)
-	for i in 14:
+	_blast(p, 1.0)
+	if w.scorch:
+		w.crater = _scorch(p, 1.0)
+	w.spr.scale = Vector3(0.95, 1, 0.8)
+	w.spr.modulate = Color(0.2, 0.17, 0.15)
+
+
+# kula ognia, iskry, odłamki i dym na ziemi
+func _blast(p: Vector3, k: float) -> void:
+	for i in int(4 * k):
+		_add_fx(fire, p + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.3, 0.3)), Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 1.8), randf_range(-0.8, 0.8)), randf_range(0.3, 0.5), 0.3 * k, 0.75 * k, Color(1.0, 0.5 + randf() * 0.25, 0.12, 0.6), 0.0, 2.0)
+	for i in int(14 * k):
 		var a := randf() * TAU
 		var sp := randf_range(2.0, 5.5)
 		_add_fx(fire, p, Vector3(cos(a) * sp, randf_range(2.5, 6.0), sin(a) * sp), randf_range(0.5, 1.0), 0.1, 0.04, Color(1.0, 0.8, 0.35, 0.9), 9.0, 0.8)
-	for i in 8:
+	for i in int(8 * k):
 		var a := randf() * TAU
 		var sp := randf_range(1.5, 4.0)
 		_add_fx(smoke, p, Vector3(cos(a) * sp, randf_range(3.0, 6.0), sin(a) * sp), randf_range(0.7, 1.2), 0.12, 0.08, Color(0.12, 0.1, 0.09, 1.0), 10.0, 0.5)
-	for i in 3:
-		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.0, 1.5), 0.4, 0.9, Color(0.2, 0.18, 0.17, 0.4), 0.0, 1.0)
-	w.crater = _scorch(p, 1.0)
-	w.spr.scale = Vector3(0.95, 1, 0.8)
-	w.spr.modulate = Color(0.2, 0.17, 0.15)
+	for i in int(3 * k):
+		_add_fx(smoke, p + Vector3(randf_range(-0.4, 0.4), 0.3, randf_range(-0.4, 0.4)), Vector3(randf_range(-0.6, 0.6), randf_range(0.6, 1.4), randf_range(-0.6, 0.6)), randf_range(1.0, 1.5), 0.4 * k, 0.9 * k, Color(0.2, 0.18, 0.17, 0.4), 0.0, 1.0)
 
 
 func _update_wrecks(dt: float) -> void:
@@ -538,8 +631,11 @@ func _update_wrecks(dt: float) -> void:
 				w.pos += w.vel * dt
 			w.spr.position = w.pos
 			w.spr.rotation = w.rot
-			w.spr.modulate = Color.WHITE.lerp(Color(0.45, 0.33, 0.28), clamp(w.t / 1.2, 0.0, 1.0))
+			if w.spr is Sprite3D:
+				w.spr.modulate = Color.WHITE.lerp(Color(0.45, 0.33, 0.28), clamp(w.t / 1.2, 0.0, 1.0))
 			w.puff -= dt
+			if not w.smoky and w.t > 0.3:     # v1.0: dymi tylko co dziesiąty, reszta ma krótki obłok przy trafieniu
+				w.puff = 1.0
 			while w.puff <= 0:
 				var j := Vector3(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
 				match w.kind:
@@ -553,9 +649,14 @@ func _update_wrecks(dt: float) -> void:
 						w.puff += 0.07
 						_add_fx(smoke, w.pos + j, Vector3(0, 0.35, 0), randf_range(0.7, 1.0), 0.12, 0.4, Color(0.22, 0.2, 0.2, 0.4), 0.0, 0.0)
 						_add_fx(fire, w.pos + j, w.vel * 0.3, 0.15, 0.16, 0.05, Color(1.0, 0.55, 0.15, 0.7))
-			if w.pos.y <= GROUND_Y:
+			var hit := _blue_under(w.pos)
+			if hit.size() > 0:
 				_crash(w)
-		elif w.kind != 3:
+				for n in hit:
+					_destroy_blue(n)
+			elif w.pos.y <= GROUND_Y:
+				_crash(w)
+		elif w.kind != 3 and w.smoky:
 			var dur := WRECK_SMOKE * (0.6 if w.kind == 1 else 1.0)
 			var k: float = clamp(1.0 - w.t / dur, 0.0, 1.0)
 			w.puff -= dt
@@ -611,16 +712,22 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 		var ds := mi.name.begins_with("DS_")
 		var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
 		var tex: Texture2D = src.albedo_texture if src else null
-		var key := [tex, ds]
+		var blue := mi.name.begins_with("DS_cont_") or mi.name.begins_with("DS_tank_") or mi.name.begins_with("DS_fueltruck_")
+		var key := [tex, ds, blue]
 		if not cache.has(key):
 			var m := ShaderMaterial.new()
 			m.shader = preload("res://baked.gdshader")
 			m.set_shader_parameter("tex", tex)
 			m.set_shader_parameter("receive", not ds)
 			m.set_shader_parameter("mono", SCENE_3D.contains("przedpole_mono"))
+			m.set_shader_parameter("own", mi.name.begins_with("GR_"))   # v1.0: grunt planety – własny kolor
+			if blue:
+				m.set_shader_parameter("plate_col", BLUE)
+				m.set_shader_parameter("mono_k", BLUE_K)
+				m.set_shader_parameter("paint_k", 1.0)
 			for a in OS.get_cmdline_user_args():   # strojenie na komputerze, np. --mono_k=0.8 --gloss_k=1.5
 				var kv := a.trim_prefix("--").split("=")
-				if kv.size() == 2 and kv[0] in ["mono_k", "paint_k", "planet_k", "gloss_k", "gloss_tint", "plate_rough", "bump_k"]:
+				if kv.size() == 2 and kv[0] in ["mono_k", "paint_k", "planet_k", "gloss_k", "gloss_tint", "plate_rough", "bump_k", "streak_k"] and not (blue and kv[0] in ["mono_k", "paint_k"]):
 					m.set_shader_parameter(kv[0], float(kv[1]))
 			# v0.5: mapa materiału obok tekstury (przedpole_ST_01_mat.png) – połysk i odbicia na żywo
 			if tex and not "--nomat" in OS.get_cmdline_user_args():
@@ -638,6 +745,8 @@ func _bake_mats(n: Node, cache: Dictionary) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ds else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if ds:
 			ds_nodes[String(mi.name)] = mi
+			if blue:
+				blue_nodes.append(mi)
 	for c in n.get_children():
 		_bake_mats(c, cache)
 
@@ -704,7 +813,7 @@ func _process(dt: float) -> void:
 		k += 1
 		s.visible = true
 		s.position = _world(f.pos, 3.5)
-		s.rotation = Vector3(0, PI - (f.head - PI / 2), 0)
+		s.rotation = Vector3(0, PI / 2 - f.head, 0)
 		var rc := cos(f.roll)
 		s.scale = Vector3(max(0.08, abs(rc)), 1, 1)
 		s.modulate = Color.WHITE if rc >= 0 else Color(0.5, 0.5, 0.5)
@@ -719,6 +828,7 @@ func _process(dt: float) -> void:
 		var c: Color = parts[i].col
 		c.a = clamp(parts[i].t * 2.0, 0.0, 1.0)
 		pm.set_instance_color(i, c)
+	_update_units(min(dt, 0.05))
 	_update_wrecks(min(dt, 0.05))
 	overlay.queue_redraw()
 
@@ -738,3 +848,282 @@ func _draw_overlay() -> void:
 		overlay.draw_rect(Rect2(0, 0, W, vh), Color(0, 0, 0, 0.6))
 		overlay.draw_string(font, Vector2(0, vh / 2 - 30), "KONIEC GRY", HORIZONTAL_ALIGNMENT_CENTER, W, 72, Color.WHITE)
 		overlay.draw_string(font, Vector2(0, vh / 2 + 50), "Wynik: %d – dotknij, by zagrać ponownie" % score, HORIZONTAL_ALIGNMENT_CENTER, W, 34, Color("e8eefc"))
+
+
+# ---------- v1.0: „Taran”, pojazdy, stacje nadawcze, niszczenie błękitnych obiektów ----------
+func _build_units() -> void:
+	flash_mat = StandardMaterial3D.new()
+	flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flash_mat.albedo_color = Color(1, 1, 1, 0.65)
+	char_mat = flash_mat.duplicate()
+	char_mat.albedo_color = Color(0.03, 0.025, 0.025, 0.75)
+	if ResourceLoader.exists(MODELS):
+		var sc: Node = load(MODELS).instantiate()
+		for c in sc.get_children():
+			models[String(c.name)] = c
+			sc.remove_child(c)
+		sc.free()
+	if not ResourceLoader.exists(SCENE_JSON):
+		return
+	var d: Dictionary = (load(SCENE_JSON) as JSON).data
+	_build_lights(d.get("transmitters", []))
+	_build_road(d.get("road", []))
+
+
+# czerwone światła ostrzegawcze na szczytach stacji nadawczych
+func _build_lights(tx: Array) -> void:
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Color(1.0, 0.12, 0.06)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.055
+	bulb.height = 0.11
+	bulb.radial_segments = 12
+	bulb.rings = 6
+	bulb.material = red
+	tx_glow = StandardMaterial3D.new()
+	tx_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tx_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tx_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	tx_glow.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	tx_glow.albedo_texture = puff_tex
+	var q := QuadMesh.new()
+	q.size = Vector2(0.6, 0.6)
+	q.material = tx_glow
+	for t in tx:
+		for m in [bulb, q]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = Vector3(t[0], t[1], t[2])
+			w3d.add_child(mi)
+
+
+# oś drogi głównej z zaokrąglonymi zakrętami i pojazdy rozstawione po 2 na sekcję
+func _build_road(pts: Array) -> void:
+	if pts.size() < 2 or not models.has("czolg"):
+		return
+	road = Curve3D.new()
+	road.bake_interval = 0.1
+	var v := pts.map(func(p): return Vector3(p[0], p[1] + 0.01, p[2]))
+	road.add_point(v[0])
+	for i in range(1, v.size() - 1):
+		var a: Vector3 = (v[i - 1] - v[i]).normalized() * 0.3
+		var b: Vector3 = (v[i + 1] - v[i]).normalized() * 0.3
+		if a.dot(b) < -0.08:              # prosto
+			road.add_point(v[i])
+		else:
+			road.add_point(v[i] + a, Vector3.ZERO, -a * 0.55)
+			road.add_point(v[i] + b, -b * 0.55, Vector3.ZERO)
+	road.add_point(v[-1])
+	for k in 4:
+		for i in VEH_AT.size():
+			var z: float = -(k + VEH_AT[i]) * SEC_M
+			var ve := Veh.new()
+			ve.node = (models["czolg" if (k + i) % 2 == 0 else "lazik"] as Node3D).duplicate()
+			ve.s0 = road.get_closest_offset(Vector3(0, 0.2, z))
+			ve.dir = 1.0 if i == 1 else -1.0
+			ve.spd = 0.3 if (k + i) % 2 == 0 else 0.5
+			w3d.add_child(ve.node)
+			vehs.append(ve)
+	_reset_lap()
+
+
+func _reset_lap() -> void:
+	t_next = 0
+	for ve in vehs:
+		ve.s = ve.s0
+		ve.dead = false
+	for n in blue_nodes:
+		n.visible = true
+
+
+func _restart() -> void:
+	super._restart()
+	laps_done = 0
+	last_scroll = 0.0
+	for t in tarans:
+		t.node.queue_free()
+	tarans.clear()
+	_reset_lap()
+
+
+func _exit_tree() -> void:
+	for m in models.values():
+		m.free()
+
+
+# numer sekcji, nad którą jest środek ekranu (liczony dalej po zapętleniu mapy), i miejsce w okrążeniu
+func _center_m() -> float:
+	return (scroll + H * 0.5) / 100.0 * k_scroll
+
+
+func _update_units(dt: float) -> void:
+	if scroll < last_scroll:              # mapa wróciła na początek
+		laps_done += 1
+		_reset_lap()
+	last_scroll = scroll
+	if tx_glow:
+		tx_glow.albedo_color = Color(1.0, 0.1, 0.05, 0.35 + 0.65 * pow(0.5 + 0.5 * sin(game_t * 3.2), 2.0))
+	var top_z := rig.position.z - 24.0
+	var bot_z := rig.position.z + near_z + 2.0
+	for ve in vehs:
+		if not ve.dead and ve.node.position.z > top_z - 2.0 and not over:
+			ve.s = clampf(ve.s + ve.dir * ve.spd * dt, 0.3, road.get_baked_length() - 0.3)
+		var p := road.sample_baked(ve.s)
+		var f := (road.sample_baked(ve.s + 0.12) - road.sample_baked(ve.s - 0.12)).normalized() * ve.dir
+		ve.node.position = p + Vector3(-f.z, 0, f.x) * VEH_LANE
+		ve.node.rotation.y = atan2(-f.x, -f.z)
+		ve.node.visible = not ve.dead and ve.node.position.z < bot_z and ve.node.position.z > top_z - 4.0
+	if over:
+		return
+	if t_next < 4 * T_AT.size() and models.has("taran"):
+		var k := t_next / T_AT.size()
+		var at: float = min((k + T_AT[t_next % T_AT.size()]) * SEC_M, (TOTAL_H - H * 0.5) / 100.0 * k_scroll - 2.0)
+		if _center_m() >= at:
+			t_next += 1
+			_spawn_taran(laps_done * 4 + k + 1 >= T_PAIR_FROM or "--pair" in OS.get_cmdline_user_args())
+	var keep: Array[Taran] = []
+	for t in tarans:
+		t.pos.y += T_SPEED * dt
+		t.flash -= dt
+		t.fire -= dt
+		if t.fire <= 0.0:
+			t.fire += T_FIRE
+			if t.pos.y > 20.0 and t.pos.y < H - 150.0:
+				for sx in [-48.0, 48.0]:      # dwa działka na skrzydłach
+					var e := EShot.new()
+					e.pos = t.pos + Vector2(sx, 56)
+					e.vel = Vector2(0, 520)
+					eshots.append(e)
+					_add_fx(fire, _world(e.pos, 3.53), Vector3(0, 0, 1.0), 0.12, 0.2, 0.1, Color(1.0, 0.8, 0.3, 0.9))
+		if alive and inv <= 0 and t.pos.distance_to(ship) < T_R + 18.0:
+			_kill_ship()
+			_hit_taran(t)
+		if t.hp <= 0:
+			_kill_taran(t)
+			continue
+		if t.pos.y > H + 120.0:
+			t.node.queue_free()
+			continue
+		t.node.position = _world(t.pos, 3.5)
+		_overlay(t.node, flash_mat if t.flash > 0 else null)
+		t.puff -= dt
+		if t.hp == 1 and t.puff <= 0:         # ostatnie trafienie przed zniszczeniem – dymi
+			t.puff = 0.07
+			_add_fx(smoke, t.node.position + Vector3(0.15, 0.1, -0.2), Vector3(0, 0.3, -0.4), 0.8, 0.12, 0.4, Color(0.2, 0.18, 0.18, 0.5))
+		keep.append(t)
+	tarans = keep
+
+
+func _spawn_taran(pair: bool) -> void:
+	var x := randf_range(220.0, W - 220.0) if pair else randf_range(130.0, W - 130.0)
+	for i in (2 if pair else 1):
+		var t := Taran.new()
+		t.hp = T_HP
+		t.pos = Vector2(x + ((i * 2 - 1) * 92.0 if pair else 0.0), -110.0)
+		t.fire = 1.1 + i * T_FIRE / 2.0
+		t.node = (models["taran"] as Node3D).duplicate()
+		t.node.rotation.y = PI
+		t.node.position = _world(t.pos, 3.5)
+		w3d.add_child(t.node)
+		tarans.append(t)
+
+
+func _overlay(n: Node, m: Material) -> void:
+	if n is GeometryInstance3D:
+		n.material_overlay = m
+	for c in n.get_children():
+		_overlay(c, m)
+
+
+func _burn(n: Node3D, a: float) -> void:
+	char_mat.albedo_color.a = a
+	_overlay(n, char_mat)
+
+
+func _hit_taran(t: Taran) -> void:
+	t.hp -= 1
+	t.flash = 0.07
+	_boom(t.pos + Vector2(0, 30), 5, Color("ffd27a"), 160.0)
+
+
+func _kill_taran(t: Taran) -> void:
+	score += T_SCORE
+	_boom(t.pos, 40, Color("ff8a1f"), 320.0)
+	var p := _world(t.pos, 3.5)
+	var vel := Vector3(0, 0.4, T_SPEED / 100.0 - SCROLL / 100.0 * k_scroll)
+	_air_burst(p, vel)
+	var w := Wreck.new()
+	w.kind = 0
+	w.pos = p
+	w.vel = vel
+	w.rot = Vector3(0, PI, 0)
+	w.spin = Vector3(0.35, randf_range(-0.8, 0.8), (1.0 if randf() < 0.5 else -1.0) * randf_range(1.0, 2.0))
+	w.smoky = true
+	w.spr = t.node
+	_overlay(t.node, null)
+	wrecks.append(w)
+
+
+func _update_shots(dt: float) -> void:
+	if tarans.size() > 0:
+		var keep: Array[Vector2] = []
+		for s in shots:
+			var hit := false
+			for t in tarans:
+				if t.hp > 0 and t.pos.y > -40.0 and (s + Vector2(0, -750.0 * dt)).distance_to(t.pos) < T_R:
+					_hit_taran(t)
+					hit = true
+					break
+			if not hit:
+				keep.append(s)
+		shots = keep
+	super._update_shots(dt)
+
+
+# błękitne obiekty (i pojazdy), w które właśnie uderza spadający wrak
+func _blue_under(p: Vector3) -> Array:
+	var r := []
+	if p.y > 1.8:
+		return r
+	for n in blue_nodes:
+		if not n.visible or absf(n.position.z - p.z) > 2.5:
+			continue
+		var b := n.get_aabb()
+		b.position += n.position
+		if p.y <= b.end.y + 0.05 and p.x > b.position.x - 0.25 and p.x < b.end.x + 0.25 and p.z > b.position.z - 0.25 and p.z < b.end.z + 0.25:
+			r.append(n)
+	for ve in vehs:
+		if not ve.dead and ve.node.visible and p.y < 0.45 and Vector2(ve.node.position.x - p.x, ve.node.position.z - p.z).length() < 0.5:
+			r.append(ve)
+	# kontenery w tym samym stosie giną razem
+	if r.size() > 0 and r[0] is MeshInstance3D:
+		for n in blue_nodes:
+			if n.visible and not n in r and Vector2(n.position.x - r[0].position.x, n.position.z - r[0].position.z).length() < 0.25:
+				r.append(n)
+	return r
+
+
+func _destroy_blue(o) -> void:
+	var p: Vector3
+	if o is Veh:
+		o.dead = true
+		p = o.node.position
+	else:
+		o.visible = false
+		p = o.position
+	print("PLANETA: wrak zniszczył obiekt ", "pojazd" if o is Veh else o.name)
+	_blast(Vector3(p.x, GROUND_Y, p.z), 1.4)
+	for i in 8:                            # błękitne odłamki
+		var a := randf() * TAU
+		_add_fx(smoke, p + Vector3(0, 0.2, 0), Vector3(cos(a) * randf_range(1.0, 3.0), randf_range(2.5, 5.0), sin(a) * randf_range(1.0, 3.0)), randf_range(0.8, 1.3), 0.12, 0.09, BLUE, 9.0, 0.5)
+	var w := Wreck.new()                   # ciemna plama, która odjeżdża z mapą
+	w.landed = true
+	w.kind = 3
+	w.pos = p
+	w.spr = Node3D.new()
+	w3d.add_child(w.spr)
+	w.crater = _scorch(p, 0.9)
+	wrecks.append(w)

@@ -1,5 +1,5 @@
 {
- "version": "v19",
+ "version": "v20",
  "chunks": 9,
  "chunk_len_m": 19.0,
  "zone_len_m": 151.2,
@@ -47,10 +47,10 @@
    "h": 75
   },
   {
-   "type": "dish",
+   "type": "transmitter",
    "x": 150,
    "y": 6450,
-   "h": 144
+   "h": 199
   },
   {
    "type": "pipes",
@@ -65,10 +65,10 @@
    "h": 160
   },
   {
-   "type": "dish",
+   "type": "transmitter",
    "x": 750,
    "y": 11100,
-   "h": 144
+   "h": 188
   },
   {
    "type": "pipes",
@@ -77,10 +77,10 @@
    "h": 67
   },
   {
-   "type": "dish",
+   "type": "transmitter",
    "x": 225,
    "y": 12525,
-   "h": 102
+   "h": 174
   },
   {
    "type": "stack",
@@ -89,10 +89,10 @@
    "h": 215
   },
   {
-   "type": "dish",
+   "type": "transmitter",
    "x": 525,
    "y": 13350,
-   "h": 144
+   "h": 172
   },
   {
    "type": "pipes",
@@ -107,10 +107,10 @@
    "h": 69
   },
   {
-   "type": "dish",
+   "type": "transmitter",
    "x": 150,
    "y": 15675,
-   "h": 102
+   "h": 180
   }
  ],
  "module_m": 1.5,
@@ -182,92 +182,7 @@
    "ang": 354
   }
  ],
- "vehicles": [
-  {
-   "type": "apc",
-   "x": 390,
-   "y": 1343,
-   "ang": 90
-  },
-  {
-   "type": "truck",
-   "x": 240,
-   "y": 2847,
-   "ang": 90
-  },
-  {
-   "type": "apc",
-   "x": 60,
-   "y": 3158,
-   "ang": 270
-  },
-  {
-   "type": "apc",
-   "x": 540,
-   "y": 4942,
-   "ang": 90
-  },
-  {
-   "type": "apc",
-   "x": 510,
-   "y": 5707,
-   "ang": 270
-  },
-  {
-   "type": "truck",
-   "x": 810,
-   "y": 9154,
-   "ang": 270
-  },
-  {
-   "type": "jeep",
-   "x": 510,
-   "y": 10515,
-   "ang": 270
-  },
-  {
-   "type": "truck",
-   "x": 540,
-   "y": 11096,
-   "ang": 90
-  },
-  {
-   "type": "truck",
-   "x": 510,
-   "y": 11854,
-   "ang": 270
-  },
-  {
-   "type": "truck",
-   "x": 690,
-   "y": 13797,
-   "ang": 90
-  },
-  {
-   "type": "jeep",
-   "x": 660,
-   "y": 14115,
-   "ang": 270
-  },
-  {
-   "type": "jeep",
-   "x": 690,
-   "y": 14686,
-   "ang": 90
-  },
-  {
-   "type": "jeep",
-   "x": 660,
-   "y": 14864,
-   "ang": 270
-  },
-  {
-   "type": "jeep",
-   "x": 464,
-   "y": 13740,
-   "ang": 180
-  }
- ],
+ "vehicles": [],
  "yards": [
   {
    "type": "tanks",
@@ -903,8 +818,8 @@
  ],
  "lamps": 4,
  "road_marks": {
-  "arrow": 8,
   "hatch": 13,
+  "arrow": 8,
   "speed": 8
  },
  "facilities": [
